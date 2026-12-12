@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "St Gabriel’s one-seat recording frame",
+  "description": "A single resident View or that resident’s own command response. Never a host journal entry.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "response", "view"],
+  "properties": {
+    "schema": { "const": "sop-seat-frame/1" },
+    "response": { "enum": [null, "applied", "already_applied", "rejected"] },
+    "view": { "$ref": "#/$defs/view" }
+  },
+  "$defs": {
+    "spot": { "enum": ["tin", "drawer"] },
+    "finding": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["result", "spot"],
+          "properties": {
+            "result": { "enum": ["found", "empty"] },
+            "spot": { "$ref": "#/$defs/spot" }
+          }
+        }
+      ]
+    },
+    "action": {
+      "oneOf": [
+        { "enum": ["walk", "take", "pin", "read", "remove", "listen", "ask_len", "unlock", "cups", "brew", "ready"] },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["look"],
+          "properties": { "look": { "$ref": "#/$defs/spot" } }
+        }
+      ]
+    },
+    "view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seat", "next", "ready", "shared", "cognition", "actions", "affect"],
+      "properties": {
+        "seat": { "enum": ["margaret", "dennis"] },
+        "next": { "type": "integer", "minimum": 1 },
+        "ready": { "type": "boolean" },
+        "shared": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["phase", "open", "cups", "tea"],
+          "properties": {
+            "phase": { "type": "integer", "minimum": 0, "maximum": 3 },
+            "open": { "type": "boolean" },
+            "cups": { "type": "boolean" },
+            "tea": { "type": "boolean" }
+          }
+        },
+        "cognition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["room", "pocket", "recall", "last_search", "board_occupied", "last_read", "voices", "len_answer"],
+          "properties": {
+            "room": { "enum": ["dayroom", "kitchen"] },
+            "pocket": { "type": "boolean" },
+            "recall": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/spot" }] },
+            "last_search": { "$ref": "#/$defs/finding" },
+            "board_occupied": { "type": ["boolean", "null"] },
+            "last_read": { "$ref": "#/$defs/finding" },
+            "voices": {
+              "oneOf": [
+                { "type": "null" },
+                { "type": "array", "prefixItems": [{ "$ref": "#/$defs/finding" }, { "$ref": "#/$defs/finding" }], "minItems": 2, "maxItems": 2 }
+              ]
+            },
+            "len_answer": { "type": ["boolean", "null"] }
+          }
+        },
+        "actions": { "type": "array", "items": { "$ref": "#/$defs/action" } },
+        "affect": { "enum": ["expectant", "uneasy", "relieved"] }
+      }
+    }
+  }
+}
