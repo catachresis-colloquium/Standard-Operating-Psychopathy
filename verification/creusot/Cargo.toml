@@ -1,0 +1,18 @@
+# The production module itself, not a proof-only copy. Keep proof tooling
+# out of cargo's normal (offline) dependency resolution.
+[workspace]
+
+[package]
+name = "sop-ward-contracts"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "../../crates/sop-ward/src/kernel.rs"
+
+[dependencies]
+creusot-std = "=0.15.0"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(creusot)"] }

@@ -1,2 +1,11 @@
 node_modules/
 package-lock.json
+
+# Ward builds, proof interfaces and local verifier outputs
+/target/
+*.agdai
+/verification/creusot/target/
+/verification/creusot/Cargo.lock
+/server/_build/
+/server/deps/
+/server/erl_crash.dump

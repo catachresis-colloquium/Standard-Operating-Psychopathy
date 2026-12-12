@@ -1,0 +1,17 @@
+m walk
+m tin
+m walk
+m pin
+d read
+d listen
+m walk
+m take
+d
+d ask
+m unlock
+m walk
+m cups
+d walk
+d brew
+m ready
+d ready
