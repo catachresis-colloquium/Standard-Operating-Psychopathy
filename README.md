@@ -74,6 +74,9 @@ root, so the game is at [http://127.0.0.1:8000/sektor4/](http://127.0.0.1:8000/s
 and the `/tools/` views below are reachable on the same port. Open the game address
 in your browser and click **Schicht beginnen** to start your shift.
 
+The server is bound to `127.0.0.1` on purpose: serving the repository root also
+publishes `.git/` and `node_modules/`. Do not widen the bind unless you mean to.
+
 Press `Space` to pause. Press `X` and click dirt to mark it for excavation,
 or press `V` to switch to the wiring view. Stop the server with `Ctrl+C` in
 the terminal where you started it. [Full controls](#controls)
