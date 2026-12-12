@@ -1,0 +1,17 @@
+V	m
+V	d
+X	m 0 walk
+X	m 4294967296 walk
+X	m 2 walk
+X	m 1 brew
+A	m 1 walk
+V	d
+R	m 1 walk
+X	m 1 tin
+A	d 1 walk
+A	m 2 tin
+X	m 1 walk
+R	d 1 walk
+A	m 3 take
+V	d
+V	m

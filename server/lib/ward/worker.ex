@@ -36,7 +36,7 @@ defmodule Ward.Worker do
     Port.command(port, packet)
 
     receive do
-      {^port, {:data, page}} -> page
+      {^port, {:data, page}} -> validate(page)
       {^port, {:exit_status, _}} -> :fault
       {:EXIT, ^port, _} -> :fault
     after
@@ -45,6 +45,14 @@ defmodule Ward.Worker do
   rescue
     ArgumentError -> :fault
   end
+
+  def validate("X"), do: "X"
+
+  def validate(<<tag, page::binary>> = reply) when tag in [?V, ?A, ?R] and page != "" do
+    if String.valid?(page), do: reply, else: :fault
+  end
+
+  def validate(_), do: :fault
 
   def close(port) do
     Port.close(port)
