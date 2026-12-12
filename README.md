@@ -116,6 +116,7 @@ a Bevy client, or a seven-day campaign.
 - [Other minds: what is and is not claimed](docs/theory-of-mind.md) — the three meanings of *compresence*.
 - [Drawing the ward](docs/rendering.md) — a renderer is a release channel; the pixels are the easy part.
 - [The release rule](docs/release-rule.md) — one specification for what a seat may observe, and the four implementations that must answer to it.
+- [The private set](docs/private-set.md) — every field of the session, decided; plus the channels that no field owns.
 - [Aspects](docs/aspects.md) — which cross-cutting capabilities this repository wears, and where a proven invariant stops.
 - [Sibling game findings](docs/reuse.md) · [Repository hand-offs](docs/hand-offs.md).
 - [Original transition audit](docs/transition-audit.md) — historical baseline, before this slice and the St Gabriel’s name.

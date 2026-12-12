@@ -164,8 +164,10 @@ for this reason, and its test fails if the page's code mentions a `Session`.
 
 | Rust `view.rs` + `render`
 | **tested, not proved**
-| `leak-control` catches a cursor mutant; the paired-run test compares two
-  worlds frame for frame. No proof over the real `Action` set.
+| Two shell mutants (cursor via `leak-control`, phase advance via
+  `ready-control`), a paired-run byte comparison, and — since PR #16 — a
+  structured `sop-seat-frame` stream compared across four paired histories.
+  No proof over the real `Action` set.
 
 | Agda pantry
 | **proved for a smaller model**
@@ -213,16 +215,27 @@ with.
 In order, cheapest first. Each is a *test of the implementation*, and none of
 them is a proof.
 
-1. **Enumerate the private set.** Write down every field of `Session` and mark
-   it released, private-to-a-seat, or host-only-and-never-released. The last
-   category is where mistakes hide. This is a table, not code, and it is the
-   prerequisite for everything below.
+1. **Enumerate the private set** — _done_, link:private-set.md[private-set.md].
+   Every field of `Session` and `Resident`, the two fields that carry two
+   channels at once, and seven channels that no field owns (the receipt, the
+   rejection reason, the cursor, the ticket, timing, Elixir crash reports,
+   reconnect cost). It found no leak in the offered actions and one row,
+   `journal`, that rests on a doc comment rather than a test.
 2. **Two worlds, one page.** Generalise the paired-run test from the cursor
    mutation to a world difference that touches each private field in turn, and
-   require byte equality. Today only one field is mutated.
-3. **Frames.** Give the console a `--frames` flag, draw one seat from fixtures,
-   and compare two worlds' frames. This is the rung that turns §5.3 from design
-   into evidence.
+   require byte equality. `leak-control` mutates the cursor and `ready-control`
+   mutates the phase advance; the remaining rows of link:private-set.md[the
+   private set] have no mutant.
+3. **Frames** — _partly done upstream_. The console gained `--frames m|d`
+   (PR #16): one seat's initial view and permitted updates as `sop-seat-frame/1`
+   JSON lines, with `one_seat_frames_release_only_that_seats_page_and_responses`
+   asserting that four paired histories produce identical resident streams
+   before the question. That is R1 and R3 tested on a **structured page** and it
+   is a real gain over the two shell mutants. It is **not** §5.3: a
+   `sop-seat-frame` is not a drawn frame, no fog has been compared, and the
+   rendering lane still has no evidence. The rung that remains is the pixel
+   one — and it now has a fixture to draw from (`dennis-recording.frames.jsonl`)
+   instead of invented furniture.
 4. **A second implementation of R1, independently.** If the Agda model and the
    Rust test disagree about a case, the rule is under-specified, and finding
    that out is cheaper than discovering it in a renderer.
