@@ -88,6 +88,16 @@ The case the game actually needs is neither. A pile is two voices on one particu
 
 **Blocker to record.** This environment has no Rust toolchain and cannot reach `static.rust-lang.org`, so nothing here compiles or runs the ward. The pixels are drawn against the *reference prototype* only; no ward renderer is implemented and no Bevy dependency is added.
 
+## 2026-12-12 · 09 — How far the picture goes without an engine
+
+**Reference build only.** A question about the graphical ceiling: how immersive can the inside and the outside become *now*. `tools/ward4.html` answers it by existing — one lattice, three spaces (Ward 4's interior, the street outside, and Sektor 4 built from the real world data), height and occlusion, a sliding door, a walking figure with a torch, dynamic lamps and windows, rain with wet ground, day tints, and drag/zoom.
+
+**The decision worth recording** is not the number of gradients. The lighting function *is* the projection rule. One `lightAt(cell, seat)` decides brightness, and the fog a patient sees is drawn from it; staff get a brighter function, the author gets everything. That collapses the leak check of [entry 08](#2026-12-12--08--the-picture-is-the-easy-part) into a single function rather than a review of every draw call. It also makes the three audiences visible side by side, which is the argument the UMS boundary makes in text.
+
+**What it is not.** The ward furniture is invented, not the Rust rules. No `Session` is read, and `tools/ward4_test.js` fails if the page's code mentions one. Other residents are not drawn, because their positions are exactly what a seat may not see — the absence is the honest part.
+
+**Costs, in order.** `--frames` in the Rust console (~20 lines) to get real pages; draw one seat in blocks from fixtures; extend `leak-control` to compare rendered frames. Bevy stays deferred: nothing in the design needs a camera yet, and an engine that owns the loop is the opposite of a single authority.
+
 ## Next experiments, in order
 
 The target is a **seven-day co-op story**, two player residents in a cast of about six adults, roughly ten rooms, a small parish, four or five lifetime vocations, one paired learning relationship, a house with a temperament, and a cat. This is a scope budget, not an inventory of finished features.
