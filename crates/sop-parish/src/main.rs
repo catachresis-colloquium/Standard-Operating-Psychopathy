@@ -1,6 +1,7 @@
 mod progress;
 mod render;
 mod replay;
+mod shift;
 mod threshold;
 use minifb::{Key, KeyRepeat, MouseButton, MouseMode, Window, WindowOptions};
 use render::{EDGE, Frame, H, W};
@@ -11,6 +12,7 @@ use std::{
 };
 use threshold::Location;
 struct App {
+    shift: Option<shift::Shift>,
     location: Location,
     map: Vec<Tile>,
     survey: Survey,
@@ -25,6 +27,7 @@ struct App {
 impl Default for App {
     fn default() -> Self {
         Self {
+            shift: None,
             location: Location::Dayroom,
             map: geography(),
             survey: Survey::default(),
@@ -63,7 +66,7 @@ impl App {
         )
     }
     fn draw_segment(&mut self, a: Point, b: Point) {
-        if self.location != Location::Parish {
+        if self.shift_done() || self.location != Location::Parish {
             return;
         }
         if self.ink.add(a, b) {
@@ -74,7 +77,7 @@ impl App {
         }
     }
     fn move_at(&mut self, p: (f32, f32)) {
-        if self.location != Location::Parish {
+        if self.shift_done() || self.location != Location::Parish {
             return;
         }
         if let Some(h) = pick(p.0, p.1) {
@@ -83,6 +86,10 @@ impl App {
                 return;
             }
             self.status = if self.survey.walk(h) {
+                self.time_passes();
+                if h == shift::SAMS {
+                    self.visited_shop();
+                }
                 "Position recorded."
             } else {
                 "Walk one adjacent hex at a time."
@@ -124,17 +131,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             return Ok(());
         }
     }
+    if args == ["--first-shift"] {
+        return progress::with_profile(true, play_window);
+    }
+    if args == ["--shift-replay"] {
+        return progress::with_profile(true, |app| replay::play(app, io::stdin().lock()));
+    }
     if args == ["--field-replay"] {
-        progress::with_scout(|app| replay::play(app, io::stdin().lock()))?;
+        progress::with_profile(false, |app| replay::play(app, io::stdin().lock()))?;
         return Ok(());
     }
     if !args.is_empty() {
         return Err(
-            "usage: sop-parish [--render FRAME.ppm | --round-trip NEW_DIRECTORY | --field-replay]"
+            "usage: sop-parish [--render FRAME.ppm | --round-trip NEW_DIRECTORY | --field-replay | --first-shift | --shift-replay]"
                 .into(),
         );
     }
-    progress::with_scout(play_window)
+    progress::with_profile(false, play_window)
 }
 
 fn play_window(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
@@ -154,6 +167,25 @@ fn play_window(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         let mouse = window.get_mouse_pos(MouseMode::Discard);
         let cursor = mouse.filter(|p| p.0 < EDGE as f32 && p.1 >= 68. && p.1 < 698.);
         for key in window.get_keys_pressed(KeyRepeat::No) {
+            if app.shift.is_some() {
+                use shift::Action::*;
+                let action = match key {
+                    Key::Key1 => Some(Company),
+                    Key::Key2 => Some(Cups),
+                    Key::Space => Some(Wait),
+                    Key::B => Some(Collect),
+                    Key::R => Some(Kitchen),
+                    Key::D => Some(Dennis),
+                    Key::M => Some(Margaret),
+                    Key::H => Some(Finish),
+                    Key::N => Some(Again),
+                    _ => None,
+                };
+                if let Some(action) = action {
+                    app.act(action);
+                    continue;
+                }
+            }
             if key == Key::E {
                 app.use_gate();
                 prev = None;

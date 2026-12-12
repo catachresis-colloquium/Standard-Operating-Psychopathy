@@ -105,3 +105,61 @@ fn a_second_writer_cannot_replace_an_active_profile() {
     assert!(!p.run("gate\nquit\n").status.success());
     assert_eq!(fs::read(p.file()).unwrap(), before);
 }
+
+#[test]
+fn quitting_at_sams_and_during_a_fire_matches_uninterrupted_play() {
+    fn play(p: &Profile, script: &str) -> String {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_sop-parish"))
+            .arg("--shift-replay")
+            .env("XDG_STATE_HOME", &p.0)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(script.as_bytes())
+            .unwrap();
+        let out = child.wait_with_output().unwrap();
+        assert!(out.status.success(), "{:?}", out.stderr);
+        String::from_utf8(out.stdout).unwrap()
+    }
+    let p = Profile::new();
+    let continuous = Profile::new();
+    let file = |p: &Profile| p.0.join("st-gabriels-parish/first-shift.save");
+    play(&p, "quit\n");
+    play(&continuous, "quit\n");
+    // Force the optional incident for this test only. Both profiles start with the same roll.
+    let seed = fs::read_to_string(file(&p)).unwrap();
+    let (_, survey) = seed.split_once('\n').unwrap();
+    let seed = format!("SOP-SHIFT/1 0 0 0 0 0 0 0 0 1 0 0\n{survey}");
+    let start = "cups\ngate\ngate\nwalk 1 0\nmark 10 8 14 2\ncollect\n";
+    let linger = "wait\n".repeat(6);
+    let home = "walk 0 0\ngate\ndennis\nmargaret\nfinish\npage\nquit\n";
+    for root in [&p, &continuous] {
+        fs::write(file(root), &seed).unwrap();
+    }
+    play(&continuous, &format!("{start}{linger}{home}"));
+    play(&p, &format!("{start}quit\n"));
+    let saved = fs::read(file(&p)).unwrap();
+    let page = play(&p, "page\nquit\n");
+    assert!(page.contains("08:40 Parish (1, 0)"));
+    assert!(page.contains("Tea collected at Sam's"));
+    assert!(!page.contains("Dennis:"));
+    assert_eq!(saved, fs::read(file(&p)).unwrap());
+    let page = play(&p, &format!("{linger}page\nquit\n"));
+    assert!(page.contains("One wing is burning"));
+    let page = play(&p, home);
+    assert!(page.contains("hospital is lost"));
+    assert!(page.contains("Shift handed over"));
+    assert!(page.contains("rang the bell"));
+    assert!(page.contains("still waiting"));
+    assert_eq!(
+        fs::read(file(&p)).unwrap(),
+        fs::read(file(&continuous)).unwrap()
+    );
+    assert!(!p.file().exists());
+}

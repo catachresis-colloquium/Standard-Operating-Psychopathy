@@ -12,7 +12,37 @@ pub(crate) fn play(app: &mut App, input: impl BufRead) -> Result<(), Box<dyn Err
     for line in input.lines() {
         let line = line?;
         let words: Vec<_> = line.split_whitespace().collect();
+        use crate::shift::Action::*;
         match words.as_slice() {
+            ["company"] => app.act(Company),
+            ["cups"] => app.act(Cups),
+            ["wait"] => app.act(Wait),
+            ["collect"] => app.act(Collect),
+            ["kitchen"] => app.act(Kitchen),
+            ["dennis"] => app.act(Dennis),
+            ["margaret"] => app.act(Margaret),
+            ["finish"] => app.act(Finish),
+            ["again"] => app.act(Again),
+            ["page"] if app.shift.is_some() => {
+                let s = app.shift.as_ref().unwrap();
+                println!(
+                    "{} {:?} {:?} | {} | {}",
+                    s.clock(),
+                    app.location,
+                    app.survey.scout,
+                    s.errand(),
+                    s.cue(app.location, app.survey.scout)
+                );
+                if app.location == crate::Location::Parish {
+                    println!("{}", s.fire().sight());
+                }
+                if app.location == crate::Location::Muster {
+                    println!("{}", s.muster_scene());
+                }
+                for entry in s.heard() {
+                    println!("{entry}");
+                }
+            }
             ["gate"] => app.use_gate(),
             ["walk", q, r] => app.move_at(centre((q.parse()?, r.parse()?))),
             ["mark", x, y, u, v] => {

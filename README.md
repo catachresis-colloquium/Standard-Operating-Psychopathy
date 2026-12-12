@@ -32,6 +32,16 @@ To act, enter the resident’s letter followed by one of the actions on their
 page. Try `m walk` and then `m tin` to have Margaret look behind the biscuit
 tin. Enter `quit` to leave the game.
 
+### Play the first household shift
+
+The native Linux/X11 playtest starts at St Gabriel’s dayroom. Dennis puts the urn on. Ask Margaret to keep a resident company or help Dennis first, then take the scout to Sam’s for the tea. Travel and waiting move the household clock. Escape saves the whole shift, including an incident in progress.
+
+```sh
+cargo run --locked --manifest-path crates/sop-parish/Cargo.toml -- --first-shift
+```
+
+See the [shift controls and handover](crates/sop-parish/README.md#first-household-shift).
+
 ### Play the side-on cutaway
 
 With Rust 1.99.1 and Linux/X11, the optional desktop rehearsal follows Dennis between the dayroom and kitchen. From the repository root, provision the standalone display dependencies once, then launch:

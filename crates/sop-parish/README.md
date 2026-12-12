@@ -66,3 +66,14 @@ frame inside.ppm
 bench
 quit
 ```
+
+## First household shift
+
+Run the same binary with `--first-shift` for the local household playtest. Linux/X11 and Rust 1.89+ are needed to build. The prebuilt Linux executable needs an X11 display. This mode keeps its own atomic `first-shift.save` beside the original parish save.
+
+1. At 08:00 press **1** for Margaret to sit with the resident or **2** to help Dennis with the cups. She returns after the cups. Her help brings the urn to the boil ten game minutes earlier.
+2. Press **E** twice. Walk one hex east to Sam’s (1,0) and press **B** before 09:00. Travel, collecting the tea and **Space** each spend ten game minutes. Talking, sketching and time with the app closed leave the clock alone.
+3. Press **Esc** at Sam’s. Relaunch with the same command and operating-system profile. Walk to the gate at (0,0), then press **E**. Click the bench for the dayroom. **M** asks Margaret in person. **R** walks into the kitchen and **D** asks Dennis. Their replies stay in the scout’s notebook. **R** returns to the dayroom and **H** signs the handover.
+4. Some mornings can have a kitchen incident if the scout spends too many turns outside. Look at the horizon for smoke or flames. Returning earlier can preserve the building. A later return can leave a wing or the whole hospital burning. In that case the gate leads to the outdoor muster point. Speak to residents there and sign the handover. **N** starts another morning after signing.
+
+For a display-free rehearsal, use `--shift-replay` with one command per line. For example, send `cups`, `gate`, `gate`, `walk 1 0`, `collect`, `page`, `quit` to the first process. In a new process use `walk 0 0`, `gate`, `bench`, `margaret`, `kitchen`, `dennis`, `kitchen`, `finish`, `page`, `quit`. The window and replay use the same clock, actions, renderer and save.
