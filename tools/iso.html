@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Sektor 4 — isometric block view (reference prototype)</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0; background: #050505; color: #ffb000;
+    font: 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    letter-spacing: .04em;
+  }
+  header {
+    padding: 10px 14px; border-bottom: 1px solid #2a1d00;
+    display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap;
+  }
+  h1 { font: 700 13px/1.2 "Arial Black", Impact, sans-serif; letter-spacing: .18em;
+       margin: 0; text-transform: uppercase; }
+  .hint { color: #8a6a1e; }
+  main { display: grid; grid-template-columns: 1fr 260px; min-height: calc(100vh - 42px); }
+  canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  aside { border-left: 1px solid #2a1d00; padding: 12px; font-size: 12px; }
+  aside b { color: #ffd98a; font-weight: 600; }
+  .swatch { display: inline-block; width: 9px; height: 9px; margin-right: 6px;
+            vertical-align: 0; box-shadow: 0 0 0 1px #000 inset; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 1px 0; }
+  td:last-child { text-align: right; color: #ffd98a; }
+  .not { color: #ff0033; }
+</style>
+
+<header>
+  <h1>Sektor 4 · Blockansicht</h1>
+  <span class="hint">isometric reference renderer — arrow keys scroll · <b>G</b> regenerate · <b>L</b> links · <b>P</b> power</span>
+</header>
+
+<main>
+  <canvas id="c"></canvas>
+  <aside id="legend"></aside>
+</main>
+
+<script src="../config.js"></script>
+<script src="../world.js"></script>
+<script>
+/* ===========================================================================
+   A deliberately small isometric renderer for the *reference prototype*.
+   Reads SOP.World only: tiles, devices, links. No game loop, no input into
+   the simulation, no save/load. It is a way of seeing the grid, not a client.
+
+   This is NOT a renderer for the ward in crates/sop-ward. See
+   docs/rendering.md — a ward renderer is a release channel and needs a
+   written projection rule before any pixels are drawn.
+   =========================================================================== */
+
+const W = SOP.World.W, H = SOP.World.H;
+const TW = 24, TH = 12, LIFT = 14;   // tile half-width, half-height, block height
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+/* --- palette (NDW phosphor amber, flat, no gradients) --------------------- */
+const PAL = {
+  bedrock: { top: '#1b1b1b', left: '#0e0e0e', right: '#141414' },
+  dirt:    { top: '#3a2a10', left: '#241a08', right: '#2d2009' },
+  empty:   { top: '#120e02', left: '#0a0801', right: '#0e0a02' },
+  wall:    { top: '#4a3a18', left: '#2e240e', right: '#3a2c12' },
+  gas:     { top: '#2a3a10', left: '#1a2508', right: '#203009' },
+  pocket:  { top: '#3f3410', left: '#2a220a', right: '#332a0c' },
+};
+
+let showLinks = true, showPower = true;
+let scrollX = 0, scrollY = 0;     // user pan, in pixels
+let camX = 0, camY = 0;           // computed per frame to centre the rooms
+
+function iso(x, y) {
+  return { px: (x - y) * TW - camX, py: (x + y) * TH - camY };
+}
+
+/** Pixel extents of the *carved* space, so the camera frames the rooms and
+    not the whole 34x22 grid (most of which is solid rock). */
+function contentBox() {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (SOP.World.tiles[y][x].t !== 'empty') continue;
+      const px = (x - y) * TW, py = (x + y) * TH;
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    }
+  }
+  if (!isFinite(minX)) return null;
+  return { minX, maxX, minY, maxY };
+}
+
+/** Draw one flat-topped isometric prism. */
+function block(x, y, h, colours, stroke) {
+  const { px, py } = iso(x, y);
+  const top = [[px, py], [px + TW, py + TH], [px, py + 2 * TH], [px - TW, py + TH]];
+  const left = [[px - TW, py + TH], [px, py + 2 * TH], [px, py + 2 * TH + h], [px - TW, py + TH + h]];
+  const right = [[px, py + 2 * TH], [px + TW, py + TH], [px + TW, py + TH + h], [px, py + 2 * TH + h]];
+
+  const poly = (pts, fill) => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  };
+
+  poly(left, colours.left);
+  poly(right, colours.right);
+  poly(top, colours.top);
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(px - TW, py + TH); ctx.lineTo(px, py + 2 * TH); ctx.lineTo(px + TW, py + TH);
+    ctx.stroke();
+  }
+}
+
+/** A tiny 3×5 bitmap alphabet for blocky labels. */
+const GLYPHS = {
+  A: ['010','101','111','101','101'], B: ['110','101','110','101','110'],
+  C: ['011','100','100','100','011'], D: ['110','101','101','101','110'],
+  E: ['111','100','110','100','111'], F: ['111','100','110','100','100'],
+  G: ['011','100','101','101','011'], H: ['101','101','111','101','101'],
+  I: ['111','010','010','010','111'], J: ['001','001','001','101','010'],
+  K: ['101','101','110','101','101'], L: ['100','100','100','100','111'],
+  M: ['101','111','111','101','101'], N: ['101','111','111','111','101'],
+  O: ['010','101','101','101','010'], P: ['110','101','110','100','100'],
+  Q: ['010','101','101','111','011'], R: ['110','101','110','101','101'],
+  S: ['011','100','010','001','110'], T: ['111','010','010','010','010'],
+  U: ['101','101','101','101','111'], V: ['101','101','101','010','010'],
+  W: ['101','101','111','111','101'], X: ['101','101','010','101','101'],
+  Y: ['101','101','010','010','010'], Z: ['111','001','010','100','111'],
+  '0': ['111','101','101','101','111'], '1': ['010','110','010','010','111'],
+  '2': ['110','001','010','100','111'], '3': ['110','001','010','001','110'],
+  '4': ['101','101','111','001','001'], '5': ['111','100','110','001','110'],
+  '6': ['011','100','111','101','111'], '7': ['111','001','010','010','010'],
+  '8': ['111','101','111','101','111'], '9': ['111','101','111','001','110'],
+  '-': ['000','000','111','000','000'], ' ': ['000','000','000','000','000'],
+};
+
+function pixelText(text, x, y, scale, colour) {
+  ctx.fillStyle = colour;
+  let cx = x;
+  for (const raw of String(text).toUpperCase()) {
+    const g = GLYPHS[raw] || GLYPHS[' '];
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 3; col++) {
+        if (g[row][col] === '1') ctx.fillRect(cx + col * scale, y + row * scale, scale, scale);
+      }
+    }
+    cx += 4 * scale;
+  }
+}
+
+/** Choose the colours for a tile from its type, gas and dig mark. */
+function tileColours(t) {
+  if (t.t === 'empty') {
+    if (t.gas > 20) return PAL.gas;
+    return PAL.empty;
+  }
+  if (t.t === 'dirt') return t.pocket ? PAL.pocket : PAL.dirt;
+  if (t.t === 'wall') return PAL.wall;
+  return PAL.bedrock;
+}
+
+function draw() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  // Frame the carved rooms, then apply the user's pan.
+  const box = contentBox();
+  if (box) {
+    camX = (box.minX + box.maxX) / 2 - w / 2 + scrollX;
+    camY = (box.minY + box.maxY) / 2 - h / 2 + scrollY + LIFT;
+  } else {
+    camX = scrollX; camY = scrollY;
+  }
+
+  const tiles = SOP.World.tiles;
+  const devices = SOP.World.devices;
+
+  // Painter's order: back to front in both x and y.
+  for (let sum = 0; sum <= (W - 1) + (H - 1); sum++) {
+    for (let y = 0; y < H; y++) {
+      const x = sum - y;
+      if (x < 0 || x >= W) continue;
+      const t = tiles[y][x];
+      const { px, py } = iso(x, y);
+      if (px < -TW * 2 || px > w + TW * 2) continue;
+
+      const solid = t.t !== 'empty';
+      block(x, y, solid ? LIFT : 3, tileColours(t), solid ? null : '#0d0a02');
+
+      if (t.mark) {
+        // a dig order reads as a small flicked cross
+        ctx.strokeStyle = '#ff8c1a';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(px - 4, py + TH - 3); ctx.lineTo(px + 4, py + TH + 3);
+        ctx.moveTo(px + 4, py + TH - 3); ctx.lineTo(px - 4, py + TH + 3);
+        ctx.stroke();
+      }
+
+      const dev = t.obj;
+      if (dev) drawDevice(dev, px, py);
+    }
+  }
+
+  if (showLinks) drawLinks();
+  drawOverlay(w, h);
+}
+
+function drawDevice(dev, px, py) {
+  const def = SOP.OBJ[dev.kind] || { icon: '?', watts: 0 };
+  const powered = dev.powered || (def.watts < 0 && dev.operatedBy);
+  const base = powered ? '#ffb000' : '#6a5420';
+  const h = 18;
+
+  // the device body: a slightly taller, paler block
+  const top = [[px, py - h], [px + TW, py + TH - h], [px, py + 2 * TH - h], [px - TW, py + TH - h]];
+  const left = [[px - TW, py + TH - h], [px, py + 2 * TH - h], [px, py + 2 * TH], [px - TW, py + TH]];
+  const right = [[px, py + 2 * TH - h], [px + TW, py + TH - h], [px + TW, py + TH], [px, py + 2 * TH]];
+  const poly = (pts, fill) => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+  };
+  poly(left, powered ? '#7a5200' : '#3a2c10');
+  poly(right, powered ? '#5c3d00' : '#2c210c');
+  poly(top, powered ? '#c98700' : '#4a3814');
+
+  // one-glyph readout, drawn as pixels so it scales with the tiles
+  if (dev.broken) {
+    pixelText('!', px - 3, py + TH - 12, 2, '#ff0033');
+  } else {
+    const ch = def.watts < 0 ? 'G' : def.watts > 0 ? 'C' : 'O';
+    pixelText(ch, px - 3, py + TH - 12, 2, base);
+  }
+}
+
+function drawLinks() {
+  ctx.strokeStyle = '#00ccff';
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.7;
+  for (const a of SOP.World.devices) {
+    for (const bId of a.links) {
+      const b = SOP.World.devices.find(d => d.id === bId);
+      if (!b) continue;
+      const p = iso(a.x, a.y), q = iso(b.x, b.y);
+      ctx.beginPath();
+      ctx.moveTo(p.px, p.py + TH - 8);
+      ctx.lineTo(q.px, q.py + TH - 8);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawOverlay(w, h) {
+  ctx.fillStyle = '#8a6a1e';
+  ctx.font = '11px ui-monospace, monospace';
+  const p = SOP.World.power;
+  const gen = p && typeof p.gen === 'number' ? p.gen : '—';
+  const draw = p && typeof p.draw === 'number' ? p.draw : '—';
+  ctx.fillText(`GRID ${W}×${H}   POWER gen ${gen} / draw ${draw}`, 12, 18);
+}
+
+/* --- interaction: scroll and cheap toggles. No simulation input. --------- */
+addEventListener('keydown', (e) => {
+  const step = 28;
+  if (e.key === 'ArrowLeft') scrollX -= step;
+  else if (e.key === 'ArrowRight') scrollX += step;
+  else if (e.key === 'ArrowUp') scrollY -= step;
+  else if (e.key === 'ArrowDown') scrollY += step;
+  else if (e.key === 'g' || e.key === 'G') SOP.World.generate();
+  else if (e.key === 'l' || e.key === 'L') showLinks = !showLinks;
+  else if (e.key === 'p' || e.key === 'P') showPower = !showPower;
+  else return;
+  e.preventDefault();
+  draw();
+});
+
+addEventListener('resize', draw);
+
+/* --- legend -------------------------------------------------------------- */
+function legend() {
+  const rows = Object.entries(SOP.OBJ)
+    .map(([k, def]) => {
+      const count = SOP.World.devices.filter(d => d.kind === k).length;
+      return count ? `<tr><td>${def.label}</td><td>${count}</td></tr>` : '';
+    })
+    .join('');
+  document.getElementById('legend').innerHTML = `
+    <p><b>Tile types</b><br>
+      <span class="swatch" style="background:${PAL.dirt.top}"></span>dirt<br>
+      <span class="swatch" style="background:${PAL.pocket.top}"></span>dirt, gas pocket<br>
+      <span class="swatch" style="background:${PAL.empty.top}"></span>carved space<br>
+      <span class="swatch" style="background:${PAL.wall.top}"></span>built wall<br>
+      <span class="swatch" style="background:${PAL.bedrock.top}"></span>bedrock
+    </p>
+    <p><b>Marks</b><br>
+      orange ✕ — standing dig order<br>
+      G — generator · C — consumer · O — inert<br>
+      cyan line — wired pair
+    </p>
+    <p><b>Devices placed</b></p>
+    <table>${rows}</table>
+    <p class="not">Not a ward renderer.</p>
+    <p style="color:#8a6a1e">This page draws Sektor 4, the reference
+    prototype. The ward (*No tea left*) is Rust with no browser build.
+    See docs/rendering.md.</p>
+  `;
+}
+
+SOP.World.generate();
+legend();
+draw();
+</script>
