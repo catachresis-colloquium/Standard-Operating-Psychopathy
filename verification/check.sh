@@ -205,10 +205,13 @@ ready_control() {
     cd "$work"
     export CARGO_TARGET_DIR=$work/bin
     # Gate: the test must pass before the mutant, or the failure below proves
-    # nothing. This is the line whose absence produced a red run.
-    cargo test --locked --offline --test console "$test" -- --exact || {
-        echo 'The control test fails before any mutation; it cannot be a control' >&2; exit 1
-    }
+    # nothing. This is the line whose absence produced a red run. Print the
+    # tail on failure, because the runner log is not always reachable.
+    if ! cargo test --locked --offline --test console "$test" -- --exact >"$work/gate.log" 2>&1; then
+        tail -n 25 "$work/gate.log" | sed 's/^/  | /' >&2
+        echo 'READY-CONTROL: the control test fails before any mutation' >&2
+        exit 1
+    fi
     # The mutant the prover refuses, applied to the live kernel. Scoped to the
     # executable body: the Pearlite contract on line 20 says `margaret && dennis`
     # too, and a file-wide grep would pass on the clause while the body was
@@ -217,21 +220,21 @@ ready_control() {
     sed -i 's/if phase < 3 && margaret && dennis {/if phase < 3 \&\& (margaret || dennis) {/' \
         crates/sop-ward/src/kernel.rs
     grep -Fq 'if phase < 3 \&\& (margaret || dennis) {' crates/sop-ward/src/kernel.rs || {
-        echo 'The one-vote mutant did not apply; the control proves nothing' >&2; exit 1
+        echo 'READY-CONTROL: the mutant did not apply; the control proves nothing' >&2; exit 1
     }
     if grep -Fq 'if phase < 3 && margaret && dennis {' crates/sop-ward/src/kernel.rs; then
-        echo 'The mutant reverted; the control proves nothing' >&2; exit 1
+        echo 'READY-CONTROL: the mutant reverted' >&2; exit 1
     fi
     # The retry that cost a red CI run: build this scratch copy before mutating.
     # Without it, a missing test or a compile error arrives as exit 101 and
     # reads exactly like the detection below. The prior gate above is that line.
     cargo test --locked --offline --test console "$test" -- --exact >ready.log 2>&1 || rc=$?
     if [[ $rc != 101 ]] || ! grep -Fq "test $test ... FAILED" ready.log; then
-        cat ready.log; echo 'One-vote advance was not detected as expected' >&2; exit 1
+        cat ready.log; echo 'READY-CONTROL: one-vote advance was not detected' >&2; exit 1
     fi
     # A failure for some other reason does not count as detecting this one.
     if ! grep -Fq 'one vote moved the clock' ready.log; then
-        cat ready.log; echo 'One-vote control failed for the wrong reason' >&2; exit 1
+        cat ready.log; echo 'READY-CONTROL: failed for the wrong reason' >&2; exit 1
     fi
     echo 'Clock control caught the one-vote advance.'
 }
