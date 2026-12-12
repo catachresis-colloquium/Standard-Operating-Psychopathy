@@ -1,0 +1,61 @@
+-4	0	woods	16	0	-
+-4	1	farm	10	0	-
+-4	2	canal	3	0	-
+-4	3	hills	25	0	-
+-4	4	woods	16	0	-
+-3	-1	hills	26	0	-
+-3	0	woods	15	0	-
+-3	1	woods	13	0	-
+-3	2	canal	3	0	-
+-3	3	farm	13	0	-
+-3	4	hills	27	0	-
+-2	-2	woods	14	0	-
+-2	-1	woods	14	0	-
+-2	0	school	14	1	Surviving School
+-2	1	canal	3	0	-
+-2	2	town	14	0	-
+-2	3	woods	16	0	-
+-2	4	meadow	12	0	-
+-1	-3	woods	14	0	-
+-1	-2	town	13	0	St Mary's / Spire
+-1	-1	meadow	9	0	-
+-1	0	meadow	12	1	-
+-1	1	canal	3	0	Collapsed Canal Bridge
+-1	2	farm	13	0	-
+-1	3	meadow	11	0	-
+-1	4	meadow	12	0	-
+0	-4	meadow	9	0	-
+0	-3	meadow	10	0	-
+0	-2	meadow	12	0	-
+0	-1	woods	15	1	-
+0	0	ward	19	1	St Gabriel's Gate
+0	1	hills	25	1	Stranded Cortina
+0	2	canal	3	0	-
+0	3	meadow	9	0	-
+0	4	woods	13	0	-
+1	-4	meadow	10	0	-
+1	-3	meadow	11	0	-
+1	-2	hills	25	0	All Saints / Steeple
+1	-1	woods	14	1	-
+1	0	town	13	1	Sam's Mini-Market
+1	1	meadow	12	1	-
+1	2	canal	3	0	-
+1	3	hills	27	0	-
+2	-4	town	13	0	-
+2	-3	hills	25	0	-
+2	-2	hills	25	0	-
+2	-1	town	13	1	Post Office
+2	0	meadow	10	1	-
+2	1	farm	13	0	-
+2	2	canal	3	0	-
+3	-4	hills	25	0	-
+3	-3	hills	25	0	-
+3	-2	farm	13	0	-
+3	-1	prison	26	0	The Prison
+3	0	town	14	0	-
+3	1	canal	3	0	-
+4	-4	hills	27	0	-
+4	-3	hills	25	0	-
+4	-2	hills	24	0	-
+4	-1	hills	26	0	-
+4	0	farm	12	0	-
