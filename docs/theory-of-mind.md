@@ -13,7 +13,7 @@ question, and it is the one formal ToM mostly leaves open.
 ## 1. What is actually here
 
 No agent in this codebase infers another agent's belief. `ask` answers "did
-Len read it himself?" about the pair of reports *this resident heard*; it is
+Len look for himself?" about the pair of reports *this resident heard*; it is
 not "what does Dennis think Margaret thinks". The ward residents are not
 autonomous; Jean and Len react to notes.
 
@@ -102,23 +102,23 @@ tropes. [`Compresence.agda`](../verification/pantry/Compresence.agda) now
 takes them seriously:
 
 - **Swapping.** Two exactly resembling tropes exchange bundles. The author's
-  provenance records a real difference (`swap-is-real`) and no seat can ever
-  see it (`swap-blind`), including under the percept that *would* see it,
-  which is refuted (`unmask-not-blind`). The answer to the objection is not
-  to deny the exchange: keep the particular for the author, withhold it from
-  every release.
+  provenance records a real difference (`swap-is-real`). The listener cannot
+  see it under the sealed retelling/borrowing actions of `Pantry.Input`
+  (`swap-blind`). Reading out the original witness **instead** of the speaker
+  would expose the swap even at the opening (`unmask-not-blind`).
 - **Piling.** A retelling adds no particular, so the author's own roots agree
   (`piling-empty`). This is empty in the strongest available sense; the local
   `Minting` module is what an anti-piling rule would have to forbid, and it is
   precisely the mutant the gate already rejects.
-- **The case the game needs, which neither label covers.** A pile is two
-  voices on *one* particular; a separate pair is two voices on *two*. This is
-  not swapping and not piling, it is the difference `ask-second` exists to
-  disclose, and it is what `no-counter` says no count can recover.
-- **The tempting gauge.** Relay depth is a real function of the page, honest,
-  and useless: blind to the one-or-two distinction, loud on a retelling that
-  mints nothing. So "do not add a confidence bonus for counting voices" is a
-  corollary, not a style note.
+- **Sharing versus distinct sightings.** In `copied` and `checked`, asking
+  whether the second speaker looked for himself separates the histories.
+  It cannot count sightings generally. Two readers of different notes can
+  give the same answer as two readers of one (`Recovery.still-no-counter`).
+  See [the matched runs](ultraplan.md#one-more-question-for-the-author).
+- **The tempting gauge.** Relay depth is computed from the host's report
+  trees, **not** the page. An extra retelling can leave the page unchanged
+  (`piling-silent`) but raise the gauge (`gauge-loud`). Even this extra
+  information cannot count sightings (`gauge-blind`, `blind-to-roots`).
 
 Cost of taking this route: trope theory's own open problems (how tropes are
 individuated, whether piling should be excluded at all, the compresence
