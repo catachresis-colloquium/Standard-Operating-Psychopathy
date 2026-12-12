@@ -289,7 +289,10 @@ Stated so it can be attacked rather than trusted.
 2. **Timing on reconnect (§4, last row)** is a judgement about exploitability,
    not a measurement. Nobody has measured the replay cost.
 3. **`len_checks`** is marked "must never be faced" on the strength of the
-   console's `ask` path. If any future action reads `len_checks` directly —
+   console's `ask` path. Note that PR #16's `--frames` stream makes this row
+   sharper: the frame test asserts that four paired histories emit identical
+   resident streams *before* the question, which is R3 evidence for this field
+   specifically — the first such evidence for any row in this table. If any future action reads `len_checks` directly —
    rather than through `voices` — it becomes facable. Nothing currently does.
 4. **The private set is enumerated for `Session` only.** The Elixir session's
    `state.seats` (seat keys) and `state.options` are outside it, and the
