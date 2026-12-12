@@ -164,10 +164,9 @@ for this reason, and its test fails if the page's code mentions a `Session`.
 
 | Rust `view.rs` + `render`
 | **tested, not proved**
-| Two shell mutants (cursor via `leak-control`, phase advance via
-  `ready-control`), a paired-run byte comparison, and — since PR #16 — a
-  structured `sop-seat-frame` stream compared across four paired histories.
-  No proof over the real `Action` set.
+| One shell mutant (cursor via `leak-control`), a paired-run byte comparison,
+  and — since PR #16 — a structured `sop-seat-frame` stream compared across four
+  paired histories. No proof over the real `Action` set.
 
 | Agda pantry
 | **proved for a smaller model**
@@ -223,9 +222,10 @@ them is a proof.
    `journal`, that rests on a doc comment rather than a test.
 2. **Two worlds, one page.** Generalise the paired-run test from the cursor
    mutation to a world difference that touches each private field in turn, and
-   require byte equality. `leak-control` mutates the cursor and `ready-control`
-   mutates the phase advance; the remaining rows of link:private-set.md[the
-   private set] have no mutant.
+   require byte equality. `leak-control` mutates the cursor; every other row of
+   link:private-set.md[the private set] has no mutant, including the phase
+   advance — a shell control for that was attempted and withdrawn, and the
+   Creusot refusal is the only coverage it has.
 3. **Frames** — _partly done upstream_. The console gained `--frames m|d`
    (PR #16): one seat's initial view and permitted updates as `sop-seat-frame/1`
    JSON lines, with `one_seat_frames_release_only_that_seats_page_and_responses`
