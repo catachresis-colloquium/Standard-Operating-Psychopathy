@@ -214,12 +214,16 @@ ready_control() {
         echo 'READY-CONTROL: the control test fails before any mutation' >&2
         exit 1
     fi
+    if ! grep -Fq 'test result: ok. 1 passed;' "$work/gate.log"; then
+        echo 'READY-CONTROL: expected exactly one passing baseline test' >&2
+        exit 1
+    fi
     # The mutant the prover refuses, applied to the live kernel. Both greps are
     # scoped to the executable body: the Pearlite contract above it also says
     # `margaret && dennis`, so a file-wide grep would pass on the clause.
     sed -i 's/if phase < 3 && margaret && dennis {/if phase < 3 \&\& (margaret || dennis) {/' \
         crates/sop-ward/src/kernel.rs
-    grep -Fq 'if phase < 3 \&\& (margaret || dennis) {' crates/sop-ward/src/kernel.rs ||
+    grep -Fq 'if phase < 3 && (margaret || dennis) {' crates/sop-ward/src/kernel.rs ||
         { echo 'READY-CONTROL: the mutant did not apply; the control proves nothing' >&2; exit 1; }
     if grep -Fq 'if phase < 3 && margaret && dennis {' crates/sop-ward/src/kernel.rs; then
         echo 'READY-CONTROL: the mutant reverted' >&2; exit 1
