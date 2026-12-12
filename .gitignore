@@ -12,3 +12,9 @@ package-lock.json
 
 # Generated single-file preview of tools/iso.html
 /tools/iso.standalone.html
+
+# Standalone native surface survey
+/crates/sop-parish/target/
+/verification/parish/target/
+/verification/parish/Cargo.lock
+parish-local-scout.ink
