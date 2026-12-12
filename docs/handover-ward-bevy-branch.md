@@ -17,19 +17,20 @@ The user corrected the implementation direction explicitly:
 - The graphical goal is an exterior hospital/site view, with top-down and isometric projections, then an entrance transition to a cutaway hospital/ward view.
 - The renderer must receive only the chosen resident’s permitted `View`; it must not draw the `Session`, journal, other resident’s position/private state, or current hidden key location.
 
-### Important coordination: there are already related open PRs
+### Important coordination: related PRs have since merged
 
-At handover time, GitHub showed these open PRs:
+GitHub's current state when PR #28 was opened (12 Dec 2026):
 
-- [PR #25 — Add playable Bevy ward cutaway for one local seat](https://github.com/catachresis-colloquium/Standard-Operating-Psychopathy/pull/25), branch `playtest/bevy-ward-cutaway`. It adds `crates/sop-cutaway/`, a separate locked Bevy app which consumes a released Rust `Scene`/seat view. Its `ward` check was reported failing at the time checked; other listed checks passed, including contracts. Inspect its current checks and implementation before selecting a path.
-- [PR #26 — Add native parish map, two-way gate and local scout saves](https://github.com/catachresis-colloquium/Standard-Operating-Psychopathy/pull/26), branch `playtest/parish-gate-resume`. This is adjacent M4 work, not the Ward renderer.
-- [PR #27 — Add a handover for the session](https://github.com/catachresis-colloquium/Standard-Operating-Psychopathy/pull/27), branch `arena/7d836f66-standard-operating-psychopathy`. It contains `docs/handover-2026-12-12.md`; read it for prior session context, but note that parts of it predate the user’s explicit choice of Rust/Bevy and must not be repeated as current direction.
+- [PR #25 — Add playable Bevy ward cutaway for one local seat](https://github.com/catachresis-colloquium/Standard-Operating-Psychopathy/pull/25) is **merged**. Its `crates/sop-cutaway/` Bevy app is now in `main`; compare it directly with this branch's `clients/ward-bevy/` before retaining a second client. Its historical `ward` CI failure is not evidence about the current merged tree; inspect current checks.
+- [PR #26 — Add native parish map, two-way gate and local scout saves](https://github.com/catachresis-colloquium/Standard-Operating-Psychopathy/pull/26) is **merged**. It is adjacent M4 work, not the Ward renderer.
+- [PR #27 — Add a handover for the session](https://github.com/catachresis-colloquium/Standard-Operating-Psychopathy/pull/27) is **merged**. It contains `docs/handover-2026-12-12.md`; read it for prior context, but do not repeat any pre-correction direction that conflicts with the user's explicit Rust/Bevy choice.
+- This work is [PR #28](https://github.com/catachresis-colloquium/Standard-Operating-Psychopathy/pull/28), currently open. GitHub reports it as not mergeable due to conflicts with `main`. A local merge attempt confirmed conflicts in `README.md`, the ward console host/tests, `docs/design-journal.md`, `docs/rendering.md`, `docs/ultraplan.md`, and `verification/README.md`; that merge was aborted to avoid silently resolving concurrent changes.
 
-This branch adds a **second candidate Bevy client** under `clients/ward-bevy/`. That overlap is intentional context for review, not a request to keep two clients. Compare it with PR #25 and choose/merge one implementation. PR #25 appears further along and has a committed lockfile; this branch’s new Bevy app was **not locally compiled**. Prefer the stronger, verifiable path rather than preserving redundant crates for their own sake.
+This branch adds a **second candidate Bevy client** under `clients/ward-bevy/`. That overlap is intentional context for review, not a request to keep two clients. Compare it with the merged `crates/sop-cutaway/` and select one implementation. The merged client has a committed lockfile; this branch’s Bevy app was **not locally compiled**. Prefer the stronger, verifiable path rather than preserving redundant crates for their own sake.
 
 ### What this branch contains
 
-This branch started at `8012e43` (the old PR #16 merge) and was initially behind `main`. It has now been merged with current `origin/main` for the handover PR; inspect the final PR head before relying on this statement.
+This branch's last pre-task commit is `8012e43` (the old PR #16 merge); the user-provided branch base is `9e4f85223be9ec150761891614e3e0434d0fb969`. This branch has **not** been merged with current `origin/main`; it conflicts with changes merged to `main` via PRs #25–#27. PR #28 is open for coordination, but GitHub currently marks it as not mergeable.
 
 Current branch changes made for the Rust/Bevy direction:
 
@@ -60,8 +61,8 @@ Current branch changes made for the Rust/Bevy direction:
 
 ### Required next actions
 
-1. Fetch/check the final head of the PR created from this branch and the current state of PR #25/#27. Don’t merge or close another PR without explicit direction.
-2. Compare `clients/ward-bevy/` with PR #25’s `crates/sop-cutaway/`. Select one Rust/Bevy implementation; avoid maintaining two equivalent applications. Check PR #25’s latest failing `ward` step before using its result as evidence.
+1. Inspect the current head and conflict details of [PR #28](https://github.com/catachresis-colloquium/Standard-Operating-Psychopathy/pull/28), and verify the merged state/content of PR #25/#26/#27 against current `main`. Do not merge or close another PR without explicit direction.
+2. Compare `clients/ward-bevy/` with the now-merged `crates/sop-cutaway/`. Select one Rust/Bevy implementation; avoid maintaining two equivalent applications. Check current CI for the selected client; do not rely on PR #25's historical `ward` result.
 3. In the selected client, preserve the boundary: host resolves state/actions; renderer consumes a seat `View`/released `Scene` only. Keep the outside map/cutaway as authored presentation until outdoor rules exist—do not imply the Rust ward simulates the grounds.
 4. Run the dedicated Bevy CI build on GitHub Actions, obtain/commit a locked dependency graph, and fix compile/test failures before describing the client as runnable.
 5. Run the actual Creusot translation/proof gate for `traverse_site_door`; distinguish `--test-only`, Pearlite syntax, translation, solver result, and a proof receipt.
@@ -79,4 +80,4 @@ Current branch changes made for the Rust/Bevy direction:
 
 ---
 
-**End prompt.** First action in the coordinating chat: inspect this branch’s PR and PR #25/#27, then decide which client implementation survives.
+**End prompt.** First action in the coordinating chat: inspect PR #28's merge conflict, compare this branch with the already-merged PR #25 client in `main`, and decide which implementation survives.
