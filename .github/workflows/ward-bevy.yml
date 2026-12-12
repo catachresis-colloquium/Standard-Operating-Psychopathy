@@ -1,0 +1,28 @@
+name: Ward Bevy client
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  bevy-client:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust for Bevy 0.16
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal --component rustfmt
+          rustup override set 1.88.0
+      - name: Format the standalone client workspace
+        run: cargo fmt --manifest-path clients/ward-bevy/Cargo.toml --all -- --check
+      - name: Compile and test the native client
+        run: |
+          cargo check --manifest-path clients/ward-bevy/Cargo.toml --all-targets
+          cargo test --manifest-path clients/ward-bevy/Cargo.toml

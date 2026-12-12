@@ -3,6 +3,7 @@ package-lock.json
 
 # Ward builds, proof interfaces and local verifier outputs
 /target/
+/clients/ward-bevy/target/
 *.agdai
 /verification/creusot/target/
 /verification/creusot/Cargo.lock

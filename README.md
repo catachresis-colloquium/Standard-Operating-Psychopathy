@@ -5,10 +5,11 @@ station. Margaret remembers where the staff kept the pantry key. Dennis
 knows how to work the urn. What happens when the note on the corkboard is
 still there, but the key isn’t?
 
-Both builds run locally. Start from the repository root.
+The ward rules and local graphical prototype are Rust. Sektor 4 remains a separate legacy browser game. Start from the repository root.
 
 - Play SOP’s first morning at St Gabriel’s in your terminal. [Play No tea left](#play-no-tea-left)
-- Manage a bunker in the German-language browser prototype. [Play Sektor 4](#play-sektor-4)
+- Open the native Bevy site-and-cutaway prototype. [Run the ward surface](#run-the-ward-surface)
+- Manage a bunker in the separate browser prototype. [Play Sektor 4](#play-sektor-4)
 
 ## Play No tea left
 
@@ -62,6 +63,16 @@ cargo run --locked --offline -- --demo --drawer     # an unreliable recollection
 cargo run --locked --offline -- --frames d < examples/no-tea.txt # one-seat fixture JSON
 ```
 
+## Run the ward surface
+
+The first native graphic client is a Rust/Bevy prototype, separate from Sektor 4. It renders the hospital grounds and Ward 4 cutaway in top-down or isometric projection. It uses the real Rust `Session` as a trusted local harness and gives the drawing systems only the selected resident’s `View`; it is not a network client.
+
+```sh
+cargo run --manifest-path clients/ward-bevy/Cargo.toml
+```
+
+The first build downloads the pinned Bevy 0.16.1 dependency graph. Press **T** to switch projection, **E** at the site level to enter/leave the ward, and **1–9** to choose from the actions currently offered to Margaret. The dayroom/kitchen state, public pantry readout and Margaret’s own memories come from the Rust rules; the renderer never draws the hidden key location or another resident. The reciprocal doorway transition is part of the Pearlite/Creusot kernel contract. The optional solver check still needs the pinned Creusot and Why3 toolchain.
+
 ## Play Sektor 4
 
 With Python 3 installed, start the local web server from the repository root.
@@ -106,7 +117,7 @@ The trusted lobby hands each caller **only their handle**. The session orders
 requests; Rust decides the rules. `Ward.view/1` returns a fresh personal page,
 not the log. A dead Rust worker can be rebuilt from the live session’s private
 journal. This is not persistence across a VM restart, network authentication,
-a Bevy client, or a seven-day campaign.
+or a networked Bevy client or seven-day campaign.
 
 - [St Gabriel’s ultraplan](docs/ultraplan.md) — try the two saves, then see the route to two private screens and a playable week.
 - [Design journal and milestones](docs/design-journal.md) — why the note is allowed to be wrong.
@@ -141,8 +152,9 @@ These graphics pages are also reachable under the root server at
   `crates/sop-ward/examples/dennis-recording.frames.jsonl`. It is an
   author/review tool containing later frames, not a player client.
 
-See [rendering](docs/rendering.md) for what both pages are, and what a real
-ward renderer would still have to solve.
+`tools/ward4.html` and `tools/ward_recording.html` are legacy/reference pages,
+not the ward client. See [rendering](docs/rendering.md) for the Bevy client’s
+release boundary and the work still open before networked play.
 
 A post-apocalyptic bunker-management sim in the spirit of **Sheltered × Oxygen
 Not Included × BoomTown**, skinned as an institutional surveillance terminal in the

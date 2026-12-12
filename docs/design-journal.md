@@ -130,9 +130,19 @@ Dennis remembers reading that the key was behind the tin. Later his own search s
 
 **Revisit** if the blocks obscure the choices, if a past search reads like present inventory, or if the accessible description disagrees with the canvas. Test the unsearched tin in both hidden worlds. No engine decision until that test and a real-browser visual audit.
 
+## 2026-12-12 · 15 — The ward client is Rust and Bevy
+
+**Direction correction.** The earlier entries recommended deferring Bevy and I followed them too literally. The project direction is now explicit: the St Gabriel’s ward surface is a native Rust/Bevy client; Sektor 4 remains a separate legacy browser prototype. Do not replace that direction with another JavaScript runtime.
+
+**Implementation.** `clients/ward-bevy` is a separate Cargo workspace pinned to Bevy 0.16.1 so the existing offline `sop-ward` workspace stays dependency-free. The local host harness runs the real `Session`; drawing and HUD systems receive only one selected resident’s `View`. The app starts outside, switches top-down/isometric projection, enters the Ward 4 cutaway, and submits only currently offered actions to the Rust session. The room/grounds transitions are presentation scaffolding, not a simulation of outdoor travel. No key location or other resident is drawn.
+
+**Pearlite boundary.** The reciprocal site-door transition is in `kernel.rs` as `traverse_site_door`, with Pearlite `ensures` and a unit control. The opt-in Creusot script now names it as a translated target. This proves at most the discrete layer transition when the solver gate runs; it does not prove Bevy rendering, privacy of pixels, accessibility or network timing. The normal CI only has its existing test-only control; full proof remains separately gated.
+
+**Evidence and limit.** The native crate has a pinned Bevy version and a dedicated CI compile/test workflow. The sandbox has Rust 1.88 in a temporary toolchain but no cached Bevy dependency graph and no crates.io access, so a local Bevy compile and real window audit cannot be claimed. The existing `sop-ward` offline suite and the dependency-free projection/portal model can still be tested here. F3’s rendered-output comparison and native accessibility audit remain open.
+
 ## Next experiments, in order
 
-The [ultraplan](ultraplan.md#first-work-packages) breaks these milestones into proposed changes, controls and playtests. F1 and F2 are now implemented as reviewed fixtures; F3 and all live co-op stages remain open.
+The [ultraplan](ultraplan.md#first-work-packages) breaks these milestones into proposed changes, controls and playtests. F1 and F2 remain review fixtures; the first native Bevy site slice exists, while F3 and all live co-op stages remain open.
 
 The target is a **seven-day co-op story**, two player residents in a cast of about six adults, roughly ten rooms, a small parish, four or five lifetime vocations, one paired learning relationship, a house with a temperament, and a cat. This is a scope budget, not an inventory of finished features.
 
@@ -141,7 +151,7 @@ The target is a **seven-day co-op story**, two player residents in a cast of abo
 | M−1 · observer theory | Can we exhibit one history, declare releases and break a bad projection? | Checked model candidates; [upstream reviews](hand-offs.md) pending. |
 | M0 · authoritative rules | Can an ordered replay recover private state, not just the displayed page? | In-memory prefixes tested. Contract prover and durable recovery remain open. |
 | M1 · pantry | Can two people get tea, or fail to, without a shared inspector? | Terminal rehearsal; Jean and Len react to notes, not yet autonomous. No route simulation. |
-| M2 · private co-op | Can two separately admitted clients lose a connection, resume and learn only what they should? | Local OTP port only. Next: private recovery and a tested one-seat canvas, then live admission. Choose Bevy only for a demonstrated need. |
+| M2 · private co-op | Can two separately admitted clients lose a connection, resume and learn only what they should? | Local OTP port plus an initial local Bevy renderer. Next: durable recovery, remote admission and rendered-output privacy checks. |
 | M3 · an inhabited ward | Can an apprentice recognise an example but need a willing specialist to act? | Next content experiment; add one standing duty and one consequence of neglect. |
 | M4 · one outdoor hex | Can the ward change while the explorer sees only the last home report? | Test blackout, charged radio and reunion before expanding the parish. |
 | M5 · the week | Can care change the house and the ending without a compulsory perfect route? | Try the cat, a neighbour and a difficult choice of whom to visit. No global progress meter. |

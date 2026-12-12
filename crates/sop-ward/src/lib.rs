@@ -3,6 +3,7 @@
 mod kernel;
 mod view;
 
+pub use kernel::{SiteLayer, traverse_site_door};
 pub use view::{Affect, Cognition, Shared, View};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

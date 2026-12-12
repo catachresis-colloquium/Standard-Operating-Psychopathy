@@ -1,11 +1,16 @@
-# Ward 4 on a screen — a proposal, not a build
+# Ward 4 on a screen — native Bevy prototype
 
-**Status: proposal and a working pixels renderer for the *reference* prototype.
-No ward renderer is implemented. This document records what exists, what is
-cheap, what is not, and the one design question that must be settled first.**
+**Current status:** `clients/ward-bevy/` is a native Rust/Bevy client prototype.
+It shows the St Gabriel’s grounds and a Ward 4 cutaway, switches between
+orthographic top-down and isometric projections, and renders the selected
+resident’s actual Rust `View`. Its local harness is trusted and in-process;
+there is no remote client, recovery, movement loop or real-browser dependency.
+The former proposal below argued to defer Bevy; that was a design recommendation,
+not a requirement, and is superseded by the selected project direction.
 
-The request was: show the actions instead of describing them, in a blocky
-8-bit style, and "is that trivial once Bevy joins in?"
+The goal remains to show actions and place rather than only describe them. The
+visual implementation is now native Bevy, while the release rule remains in
+the Rust game kernel.
 
 Short answer: **the pixels are cheap; the thing that actually hurts is the
 camera.** Bevy is the wrong first step, and it is not free.
@@ -62,7 +67,11 @@ This is also the interesting research content. Almost nobody can show a
 *rendered* seat that provably cannot see the other player. If it is done
 here, it should be done on purpose.
 
-## 3. Three routes, cheapest first
+## 3. Three routes, cheapest first — historical comparison
+
+This comparison led to deferring Bevy in the earlier proposal. That conclusion
+is superseded: the project has now selected Bevy for the native ward surface.
+The privacy and dependency trade-offs below still apply.
 
 ### (a) Cards on a table — a web `<canvas>`, ~a day
 
@@ -119,10 +128,15 @@ decision after a playable M2 test, not on the path to a first picture.
 The isometric and ceiling demos began as **reference renderers for Sektor 4**:
 there was no Rust toolchain available in the original environment and the
 crates were not vendored. They remain useful working drawings, but not ward
-views. F2 now adds a separate **still recording viewer** for the Rust ward in
+views. F2 adds a separate **still recording viewer** for the Rust ward in
 [`tools/ward_recording.html`](../tools/ward_recording.html). It draws the
-checked single-seat fixture; it is not a live client. F3 still needs a real
-browser pixel and accessibility audit.
+checked single-seat fixture; it is not a live client. The live local renderer
+prototype is now [`clients/ward-bevy/`](../clients/ward-bevy/): Bevy draws the
+grounds and cutaway and receives only the selected resident’s `View` for ward
+contents. The app is a trusted in-process rehearsal, not network admission or
+a secure multiplayer client. The Bevy build is checked in a separate
+registry-backed workflow; the repository’s offline core remains dependency-free.
+Real-renderer pixel, privacy and accessibility audits are still outstanding.
 
 Two ways to look at it:
 
@@ -156,14 +170,12 @@ future frames are author/review material. It does not yet connect to a live
 session or establish pixel-level privacy. `iso_test.js` keeps the reference
 demo’s disclaimer in place.
 
-## 5. The recommended order
+## 5. The resident screen rule and implementation status
 
-### Resident screen rule
-
-**Proposed for the two-room morning.** Given the same starting page, permitted
-updates, own requests and local display settings, a resident must receive the
-same sequence of responses and see the same scene. **A private action that
-changes nothing the resident may observe must not itself trigger an update.**
+Given the same starting page, permitted updates, own requests and local display
+settings, a resident must receive the same sequence of responses and see the
+same scene. **A private action that changes nothing the resident may observe
+must not itself trigger an update.**
 
 | Occasion | Allowed | Not allowed |
 | --- | --- | --- |
@@ -173,37 +185,32 @@ changes nothing the resident may observe must not itself trigger an update.**
 | A request from this resident | The resident’s own result, retry or refusal. An explicit request can deserve a reply even when its page is unchanged. | A global sequence, private cause, witness ID or indication of somebody else’s failed attempt. |
 | The other resident acts | Send a change the recipient can perceive, e.g. unlocking the pantry or pinning a scrap in sight. Otherwise send nothing. | An identical extra message, sound, focus change, cursor gap or animation triggered by a silent move. |
 
-The host makes the release decision. A renderer gets only the resulting
-page and the resident’s own response, plus static assets and local controls.
-It may repaint locally. A privileged recording can count every command; a
-player stream cannot. Compare the **actual ordered output before removing
-any duplicates**, including controls and accessible text, in the
-[two-save experiment](ultraplan.md#the-two-saves). This does not address
-network timing. Review the shared readout again before anybody goes outside.
+The host makes the release decision. The Bevy drawing systems receive only the
+selected resident’s `View`, plus static site geometry and local presentation
+state. A renderer may repaint locally; hidden actions must not create a new
+resident-visible output. The local demo keeps a trusted `Session` harness in
+the same process, but the rendering systems do not query it. This is not yet a
+network release protocol or a proof of timing privacy.
 
-### Build order
+### Current build order
 
-1. The resident rule and private/public paired cases are written down.
-2. **Done: export one seat** with `--frames m|d`. `verification/check.sh
-   leak-control` now catches a deliberately duplicated, redacted page as well
-   as a changed cursor. These are ordered JSON releases, not screenshots.
-3. **Next: draw (a)** from these real one-seat recordings. Fixture first, live
-   session later.
-4. **Still open: extend `leak-control`** to compare rendered frames for the
-   two-history pair: actual drawing instructions, accessible text and pixels.
-   This is the check that makes the picture trustworthy, and the part worth
-   publishing.
-4. Only then discuss an engine, and ask what the engine is for. If the answer
-   is "camera, lighting, animation", Bevy may be right. If the answer is "we
-   want to see where things are", it is a canvas and a palette — which is
-   what `tools/iso.html` already is, in about 300 lines.
+1. **Done:** Rust rules and the `sop-ward` view boundary remain authoritative.
+2. **Done as an initial slice:** `clients/ward-bevy` draws the exterior site and
+   Ward 4 cutaway in top-down and isometric projections. `E` crosses the
+   authored doorway, and number keys submit actions currently offered by the
+   real `View` to the trusted local harness.
+3. **In the Pearlite kernel:** `traverse_site_door` models the reciprocal
+   grounds/ward transition. The opt-in Creusot script names it as a translation
+   goal. This contract covers the transition, **not** graphics.
+4. **Still open:** compile/run the Bevy crate on CI (registry crates are not
+   available in this sandbox), exercise the native window, then add paired
+   rendered-output controls, real pixel comparison and accessibility review.
+5. **Later:** replace the local harness with authenticated host/client
+   transport. Do not let the renderer receive a `Session`, journal, other
+   resident, or hidden key position.
 
-**One concrete argument for the canvas over an engine, specific to this
-repo:** the ward's rules are one authoritative `Session`, and journal entry
-05 exists to keep that authority single. An ECS wants to own the state and
-the loop. Serving a `View` to a dumb renderer preserves the boundary; an
-engine client slowly absorbs it. Whatever the engine, the renderer should
-receive a page, never a session.
+The choice of Bevy changes the application loop and renderer, not the rules
+boundary. The renderer should receive a `View`, never an authoritative session.
 
 ## 6. A note on "8-bit"
 
