@@ -67,12 +67,16 @@ cargo run --locked --offline -- --frames d < examples/no-tea.txt # one-seat fixt
 With Python 3 installed, start the local web server from the repository root.
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1 --directory sektor4
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-If you have npm, `npm run serve` runs the same server. Open
-[http://127.0.0.1:8000/](http://127.0.0.1:8000/) in your browser and click
-**Schicht beginnen** to start your shift.
+If you have npm, `npm run serve` starts the same server. It serves the repository
+root, so the game is at [http://127.0.0.1:8000/sektor4/](http://127.0.0.1:8000/sektor4/)
+and the `/tools/` views below are reachable on the same port. Open the game address
+in your browser and click **Schicht beginnen** to start your shift.
+
+The server is bound to `127.0.0.1` on purpose: serving the repository root also
+publishes `.git/` and `node_modules/`. Do not widen the bind unless you mean to.
 
 Press `Space` to pause. Press `X` and click dirt to mark it for excavation,
 or press `V` to switch to the wiring view. Stop the server with `Ctrl+C` in
@@ -117,11 +121,12 @@ a Bevy client, or a seven-day campaign.
 
 ## Sektor 4 — browser prototype
 
-Run `npm run serve` on your own machine and open `http://127.0.0.1:8000/`.
-The browser build lives in [`sektor4/`](sektor4/).
+The browser build lives in [`sektor4/`](sektor4/). [Launch instructions](#play-sektor-4).
+With npm, `npm run serve` serves the repository root, so the game is at
+`http://127.0.0.1:8000/sektor4/` and both views below are on the same port.
 
-Open these two graphics demos as local files, **not** under `npm run serve`
-(which only serves `sektor4/`). Neither changes the ward rules.
+These graphics pages are also reachable under the root server at
+`http://127.0.0.1:8000/tools/`. Neither changes the ward rules.
 
 - `tools/iso.html` — a blocky isometric plan of the Sektor 4 grid. `node
   tools/iso_preview.js` writes a single file that opens from disk.
@@ -130,10 +135,11 @@ Open these two graphics demos as local files, **not** under `npm run serve`
   seat switcher. `1` `2` `3` change space, `S` cycles patient/staff/author,
   drag to pan. It reads no session and no journal.
 - `tools/ward_recording.html` — the real Rust morning as a still, one-seat
-  recording with a text alternative. Run `npm run serve:ward` and open
-  `http://127.0.0.1:8001/tools/ward_recording.html`, or open the page directly
-  and choose `crates/sop-ward/examples/dennis-recording.frames.jsonl`. It is
-  an author/review tool containing later frames, not a player client.
+  recording with a text alternative. Under `npm run serve`, open
+  `http://127.0.0.1:8000/tools/ward_recording.html`; the checked-in recording
+  loads automatically. If opening the HTML directly, choose
+  `crates/sop-ward/examples/dennis-recording.frames.jsonl`. It is an
+  author/review tool containing later frames, not a player client.
 
 See [rendering](docs/rendering.md) for what both pages are, and what a real
 ward renderer would still have to solve.

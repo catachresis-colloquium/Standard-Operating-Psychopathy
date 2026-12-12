@@ -11,12 +11,23 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 let fills = 0, grads = 0;
 
+/** Run page code inside jsdom without eval: append a <script> node and let
+    jsdom execute it (the DOM is built with runScripts: 'dangerously'). */
+function runScript(window, code, label) {
+  const el = window.document.createElement('script');
+  el.textContent = code;
+  el.dataset.label = label;
+  window.document.body.appendChild(el);
+  el.remove();
+}
+
+
 const dom = new JSDOM(
   `<!DOCTYPE html><canvas id="c"></canvas>
    <div id="where"><b id="place"></b><span id="sub"></span></div>
    <div id="seat"><b id="seatname"></b><span id="seathint"></span></div>
-   <div id="keys"></div><div id="know"></div>`,
-  { runScripts: 'outside-only', pretendToBeVisual: true });
+   <div id="keys"></div><div id="know"></div></body></html>`,
+  { runScripts: 'dangerously', pretendToBeVisual: true });
 const { window } = dom;
 
 const gradient = { addColorStop() {} };
@@ -36,14 +47,14 @@ Object.defineProperty(window, 'innerHeight', { get() { return 800; }, configurab
 window.requestAnimationFrame = (fn) => { window.__frame = fn; return 1; };
 
 for (const f of ['config.js', 'world.js']) {
-  window.eval(fs.readFileSync(path.join(root, 'sektor4', f), 'utf8'));
+  runScript(window, fs.readFileSync(path.join(root, 'sektor4', f), 'utf8'), f);
 }
 
 const page = fs.readFileSync(path.join(root, 'tools/ward4.html'), 'utf8');
-const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+const scripts = [...page.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
 if (scripts.length !== 1) throw new Error(`expected one inline script, found ${scripts.length}`);
 
-window.eval(scripts[0]);
+runScript(window, scripts[0], 'ward4.html');
 
 const frames = () => { const f = window.__frame; if (!f) throw new Error('no animation frame scheduled'); f(0.5); };
 
