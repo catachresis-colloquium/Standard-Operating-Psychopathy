@@ -64,4 +64,19 @@ jobs:
       # refusal on the one-vote mutant. It exits 3 if cargo-creusot is
       # missing, which the step above has already ruled out.
       - name: Translate, prove and refuse
-        run: verification/creusot/check.sh
+        run: verification/creusot/check.sh 2>&1 | tee "$RUNNER_TEMP/proof.txt"
+
+      # The receipt belongs where a reader can see it. The job log is not
+      # linkable from a pull request; the summary is, and it survives the log
+      # rolling over. Written even on failure, because a refusal is evidence
+      # too.
+      - name: Proof output in the job summary
+        if: always()
+        run: |
+          {
+            echo '### Creusot, in the pinned prover image'
+            echo
+            echo '```'
+            head -c 60000 "$RUNNER_TEMP/proof.txt" 2>/dev/null || echo '(no output captured)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
