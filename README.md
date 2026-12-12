@@ -1,4 +1,85 @@
-# STANDARD OPERATING PSYCHOPATHY
+# Standard Operating Psychopathy: The First Week at St Gabriel’s
+
+Ward 4. The tea trolley hasn’t come. There’s no answer from the nurses’
+station. Margaret remembers where the staff kept the pantry key. Dennis
+knows how to work the urn. What happens when the note on the corkboard is
+still there, but the key isn’t?
+
+There are **two separate builds** here. New work starts with **No tea left**,
+a playable Day 1 rehearsal in Rust, with an optional local Elixir/OTP session.
+The [Sektor 4 browser prototype](#sektor-4--browser-prototype) remains runnable
+as a reference. It does not run the new ward or read its state.
+
+## Play No tea left
+
+From the repository root, with Rust 1.85+ (tested on 1.88). No crates to fetch.
+
+```sh
+cargo run --locked --offline                       # interactive terminal
+cargo run --locked --offline -- --demo              # a worked morning
+cargo run --locked --offline -- --demo --len-checks # same words, different source
+cargo run --locked --offline -- --demo --drawer     # an unreliable recollection
+```
+
+This is a **trusted rehearsal console**. Type `m` or `d` for a resident’s
+page, then a seat and a listed action, e.g. `m walk`, `m tin`. Try this:
+
+```text
+m walk
+m tin
+m walk
+m pin
+d read
+d listen
+m walk
+m take
+d
+d ask
+```
+
+Did Dennis’s page change when Margaret took the key? What did Len actually
+see? Try `m unlock`, `m walk`, `m cups`, `d walk`, `d brew`. Each resident
+can `ready` once per phase; both votes at night end the day. `quit` ends the
+rehearsal. [Morning script](crates/sop-ward/examples/no-tea.txt) ·
+[Rules and tests](crates/sop-ward/tests/ward.rs)
+
+## Run two local seats
+
+```sh
+cargo test --locked --offline
+cargo build --locked --offline             # build the real port executable
+cd server                                  # Elixir 1.18 / OTP 27 tested, no Hex deps
+mix test --warnings-as-errors
+iex -S mix
+```
+
+```elixir
+{:ok, margaret, dennis} = Ward.open(len_checks: true)
+{:ok, page} = Ward.view(dennis)
+IO.puts(page)
+{:applied, _} = Ward.act(margaret, 1, "walk")
+{:retry, _} = Ward.act(margaret, 1, "walk")
+{:ok, ^page} = Ward.view(dennis)
+:ok = Ward.close(margaret, dennis)          # when finished, discard both seats
+```
+
+The trusted lobby hands each caller **only their handle**. The session orders
+requests; Rust decides the rules. `Ward.view/1` returns a fresh personal page,
+not the log. A dead Rust worker can be rebuilt from the live session’s private
+journal. This is not persistence across a VM restart, network authentication,
+a Bevy client, or a seven-day campaign.
+
+- [Design journal and milestones](docs/design-journal.md) — why the note is allowed to be wrong.
+- [Proof map and checks](verification/README.md) — what the maths establishes, and where it stops.
+- [Authoring preview](verification/README.md#authoring-preview) — the same morning through Universal Modding Studio and Enaction.
+- [Sibling game findings](docs/reuse.md) · [Repository hand-offs](docs/hand-offs.md).
+- [Original transition audit](docs/transition-audit.md) — historical baseline, before this slice and the St Gabriel’s name.
+
+---
+
+## Sektor 4 — browser prototype
+
+Run `npm run serve` on your own machine and open `http://127.0.0.1:8000/`.
 
 A post-apocalyptic bunker-management sim in the spirit of **Sheltered × Oxygen
 Not Included × BoomTown**, skinned as an institutional surveillance terminal in the
@@ -16,7 +97,7 @@ doubles their arrival rate. Progress is persisted with **save / load**
 
 ---
 
-## The fantasy
+### The fantasy
 
 > Die Oberfläche ist erledigt. Sie überwachen Sektor 4.
 
@@ -24,7 +105,7 @@ The UI is diegetic: a rigid engineering monitor inside the bunker. Everything
 is uppercase German institutional copy. The bottom strip is a looping
 `DURCHSAGE` (announcement) ticker of NDW-flavored slogans.
 
-## Systems
+### Systems
 
 | System | What it does |
 | --- | --- |
@@ -37,14 +118,14 @@ is uppercase German institutional copy. The bottom strip is a looping
 | **Surface** | The airlock is the only way out. An expedition sends one subject topside for a timer; they return with weighted loot and a chance of injury. New subjects arrive at the gate on their own schedule. |
 | **Persistence** | Autosave every ~5 min, manual save/load, and JSON export/import of the whole Akte. |
 
-## Traits
+### Traits
 
 - **Pyromane** — triggers a psychotic break (cuts a wire) at very high stress.
 - **Paranoid** — panics in darkness, needs light.
 - **Befehlsfixiert** — digs harder, ignores warnings.
 - **Schlafwandler** — sleeps anywhere.
 
-## Controls
+### Controls
 
 | Key / input | Action |
 | --- | --- |
@@ -62,7 +143,7 @@ is uppercase German institutional copy. The bottom strip is a looping
 | Click module in **Crosslink** twice | Wire / unwire two nodes (≤ 8 tiles) |
 | Click the airlock | Open the expedition panel: pick a subject, send them topside |
 
-## Device table
+### Device table
 
 | Module | Watts | Role |
 | --- | --- | --- |
@@ -79,10 +160,10 @@ is uppercase German institutional copy. The bottom strip is a looping
 | Luftschleuse | 0 | Surface gate. One per sector, only on the ceiling row. Expedition + arrival point. |
 | Funkturm | +30 | Broadcasts on all bands; halves the interval between new subjects. |
 
-## Layout
+### Layout
 
 ```
-game/
+./
   index.html      shell + HUD
   style.css       brutalist CRT theme
   config.js       all tuning constants & data
@@ -96,13 +177,14 @@ game/
   tools/dom_test.js  jsdom boot/integration test
 ```
 
-## Tuning
+### Tuning
 
-Every balance number lives in `config.js`. The sim has been validated with
-`tools/smoke.js` (headless) across long runs with earthquakes; the colony is
-survivable with sensible play.
+The bunker’s tuning is in `config.js`. `npm install` followed by `npm test`
+runs its stochastic headless simulation and DOM check. See the [baseline
+audit](docs/transition-audit.md#evidence-to-preserve-before-porting) for
+known variation in the airlock test. These are not tests of the ward.
 
-## NDW styling notes
+### NDW styling notes
 
 - Palette: phosphor amber `#ffb000` on abyssal black `#050505`; alert red
   `#ff0033`; Crosslink cyan `#00ccff`.
