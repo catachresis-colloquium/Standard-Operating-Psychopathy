@@ -59,6 +59,7 @@ These commands play through scripted versions of the morning.
 cargo run --locked --offline -- --demo              # a worked morning
 cargo run --locked --offline -- --demo --len-checks # same words, different source
 cargo run --locked --offline -- --demo --drawer     # an unreliable recollection
+cargo run --locked --offline -- --frames d < examples/no-tea.txt # one-seat fixture JSON
 ```
 
 ## Play Sektor 4
@@ -107,6 +108,7 @@ not the log. A dead Rust worker can be rebuilt from the live session’s private
 journal. This is not persistence across a VM restart, network authentication,
 a Bevy client, or a seven-day campaign.
 
+- [St Gabriel’s ultraplan](docs/ultraplan.md) — try the two saves, then see the route to two private screens and a playable week.
 - [Design journal and milestones](docs/design-journal.md) — why the note is allowed to be wrong.
 - [Proof map and checks](verification/README.md) — what the maths establishes, and where it stops.
 - [Authoring preview](verification/README.md#authoring-preview) — the same morning through Universal Modding Studio and Enaction.
@@ -123,14 +125,21 @@ The browser build lives in [`sektor4/`](sektor4/). [Launch instructions](#play-s
 With npm, `npm run serve` serves the repository root, so the game is at
 `http://127.0.0.1:8000/sektor4/` and both views below are on the same port.
 
-Two views of the grid, neither of which touches the rules:
+These graphics pages are also reachable under the root server at
+`http://127.0.0.1:8000/tools/`. Neither changes the ward rules.
 
-- `/tools/iso.html` — a blocky isometric plan of the Sektor 4 grid. `node
+- `tools/iso.html` — a blocky isometric plan of the Sektor 4 grid. `node
   tools/iso_preview.js` writes a single file that opens from disk.
-- `/tools/ward4.html` — the graphical ceiling as it stands: Ward 4 inside, the
+- `tools/ward4.html` — the graphical ceiling as it stands: Ward 4 inside, the
   street outside and Sektor 4 on one lattice, with lighting, fog, weather and a
   seat switcher. `1` `2` `3` change space, `S` cycles patient/staff/author,
   drag to pan. It reads no session and no journal.
+- `tools/ward_recording.html` — the real Rust morning as a still, one-seat
+  recording with a text alternative. Under `npm run serve`, open
+  `http://127.0.0.1:8000/tools/ward_recording.html`; the checked-in recording
+  loads automatically. If opening the HTML directly, choose
+  `crates/sop-ward/examples/dennis-recording.frames.jsonl`. It is an
+  author/review tool containing later frames, not a player client.
 
 See [rendering](docs/rendering.md) for what both pages are, and what a real
 ward renderer would still have to solve.

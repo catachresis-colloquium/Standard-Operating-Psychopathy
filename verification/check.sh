@@ -153,11 +153,37 @@ observer() {
 
 # Plant a metadata-only leak. Neither dialogue nor world state changes.
 leak_control() {
-    local test=paired_runs_match_byte_for_byte_through_the_last_sealed_frame rc=0
+    local test=paired_runs_match_byte_for_byte_through_the_last_sealed_frame
+    local frames=one_seat_frames_release_only_that_seats_page_and_responses rc=0
     cp -R "$here/../"{Cargo.toml,Cargo.lock,crates} "$work/"
     cd "$work"
     export CARGO_TARGET_DIR=$work/bin
     cargo test --locked --offline --test console "$test" -- --exact
+    cargo test --locked --offline --test console "$frames" -- --exact
+
+    # Plant a private command-count leak: re-send a redacted identical page
+    # after every other seat's accepted action. The complete-stream test must
+    # fail on its expected release count, not on parsing or process startup.
+    python3 - <<'PY'
+p='crates/sop-ward/src/main.rs'
+s=open(p).read()
+old='''                    if last_frame.as_ref() != Some(&current) {
+                        emit_frame(&current, None);
+                        last_frame = Some(current);
+                    }'''
+new='''                    emit_frame(&current, None);
+                    last_frame = Some(current);'''
+assert s.count(old) == 1
+open(p, 'w').write(s.replace(old, new))
+PY
+    cargo test --locked --offline --test console "$frames" -- --exact >frames-control.log 2>&1 || rc=$?
+    if [[ $rc != 101 ]] || ! grep -Fq "test $frames ... FAILED" frames-control.log ||
+       ! grep -Fq 'expected seven authorised releases' frames-control.log; then
+        cat frames-control.log; echo 'Extra frame was not detected as expected' >&2; exit 1
+    fi
+    echo 'Paired player streams caught the extra-frame control.'
+
+    rc=0
     sed -i 's/next: me.accepted + 1,/next: me.accepted + 1 + usize::from(self.len_checks \&\& me.heard.is_some()),/' \
         crates/sop-ward/src/view.rs
     cargo test --locked --offline --test console "$test" -- --exact >control.log 2>&1 || rc=$?
