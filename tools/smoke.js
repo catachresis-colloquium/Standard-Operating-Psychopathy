@@ -1,9 +1,9 @@
 /* Headless smoke test: runs the real simulation (world + AI) without a DOM.
    Usage: node tools/smoke.js [ticks] */
 global.window = global;
-require('../config.js');
-require('../world.js');
-require('../ai.js');
+require('../sektor4/config.js');
+require('../sektor4/world.js');
+require('../sektor4/ai.js');
 
 const world = SOP.World;
 const ticks = parseInt(process.argv[2] || '4000', 10);
@@ -187,8 +187,8 @@ global.document = {
 SOP.Render = { getView: () => 'PHYSICAL', shake() {}, draw() {}, toTile() {}, setView() {} };
 SOP.Audio = SOP.Audio || { on: false, toggle() { return false; }, alarm() {} };
 global.addEventListener = () => {};
-require('../ui.js');
-require('../main.js');
+require('../sektor4/ui.js');
+require('../sektor4/main.js');
 
 console.log('--- PHASE 2: airlock / expedition / arrivals / save-load ---');
 

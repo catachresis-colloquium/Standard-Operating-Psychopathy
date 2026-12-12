@@ -36,7 +36,7 @@ Object.defineProperty(window, 'innerHeight', { get() { return 800; }, configurab
 window.requestAnimationFrame = (fn) => { window.__frame = fn; return 1; };
 
 for (const f of ['config.js', 'world.js']) {
-  window.eval(fs.readFileSync(path.join(root, f), 'utf8'));
+  window.eval(fs.readFileSync(path.join(root, 'sektor4', f), 'utf8'));
 }
 
 const page = fs.readFileSync(path.join(root, 'tools/ward4.html'), 'utf8');

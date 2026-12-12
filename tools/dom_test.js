@@ -5,8 +5,8 @@ const { JSDOM } = require('jsdom');
 const fs = require('fs');
 const path = require('path');
 
-const root = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const prototypeDir = path.join(__dirname, '..', 'sektor4');
+const html = fs.readFileSync(path.join(prototypeDir, 'index.html'), 'utf8');
 const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true });
 const { window } = dom;
 
@@ -29,7 +29,7 @@ window.HTMLCanvasElement.prototype.getBoundingClientRect = () => ({ left: 0, top
 
 // ---- load game scripts in order ----
 for (const f of ['config.js', 'audio.js', 'world.js', 'ai.js', 'render.js', 'ui.js', 'main.js']) {
-  const src = fs.readFileSync(path.join(root, f), 'utf8');
+  const src = fs.readFileSync(path.join(prototypeDir, f), 'utf8');
   window.eval(src);
 }
 

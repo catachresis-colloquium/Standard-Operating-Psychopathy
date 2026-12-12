@@ -5,24 +5,34 @@ station. Margaret remembers where the staff kept the pantry key. Dennis
 knows how to work the urn. What happens when the note on the corkboard is
 still there, but the key isn’t?
 
-There are **two separate builds** here. New work starts with **No tea left**,
-a playable Day 1 rehearsal in Rust, with an optional local Elixir/OTP session.
-The [Sektor 4 browser prototype](#sektor-4--browser-prototype) remains runnable
-as a reference. It does not run the new ward or read its state.
+Both builds run locally. Start from the repository root.
+
+- Play SOP’s first morning at St Gabriel’s in your terminal. [Play No tea left](#play-no-tea-left)
+- Manage a bunker in the German-language browser prototype. [Play Sektor 4](#play-sektor-4)
 
 ## Play No tea left
 
-From the repository root, with Rust 1.85+ (tested on 1.88). No crates to fetch.
+**No tea left** is the playable Day 1 rehearsal for Standard Operating Psychopathy.
+You’ll need Rust 1.85 or newer. The build works offline once Rust is installed.
 
 ```sh
-cargo run --locked --offline                       # interactive terminal
-cargo run --locked --offline -- --demo              # a worked morning
-cargo run --locked --offline -- --demo --len-checks # same words, different source
-cargo run --locked --offline -- --demo --drawer     # an unreliable recollection
+cargo run --locked --offline
 ```
 
-This is a **trusted rehearsal console**. Type `m` or `d` for a resident’s
-page, then a seat and a listed action, e.g. `m walk`, `m tin`. Try this:
+If rustup reports `no default is configured`, run `rustup toolchain list`.
+Pick an installed toolchain for Rust 1.85 or newer and name it explicitly.
+For example, if the list shows `1.95.0-x86_64-unknown-linux-gnu`, run:
+
+```sh
+cargo +1.95.0 run --locked --offline
+```
+
+At the `>` prompt, enter `m` to see Margaret’s page or `d` to see Dennis’s.
+To act, enter the resident’s letter followed by one of the actions on their
+page. Try `m walk` and then `m tin` to have Margaret look behind the biscuit
+tin. Enter `quit` to leave the game.
+
+### A first morning
 
 ```text
 m walk
@@ -39,9 +49,33 @@ d ask
 
 Did Dennis’s page change when Margaret took the key? What did Len actually
 see? Try `m unlock`, `m walk`, `m cups`, `d walk`, `d brew`. Each resident
-can `ready` once per phase; both votes at night end the day. `quit` ends the
-rehearsal. [Morning script](crates/sop-ward/examples/no-tea.txt) ·
+can `ready` once per phase. Both votes at night end the day.
+[Morning script](crates/sop-ward/examples/no-tea.txt) ·
 [Rules and tests](crates/sop-ward/tests/ward.rs)
+
+These commands play through scripted versions of the morning.
+
+```sh
+cargo run --locked --offline -- --demo              # a worked morning
+cargo run --locked --offline -- --demo --len-checks # same words, different source
+cargo run --locked --offline -- --demo --drawer     # an unreliable recollection
+```
+
+## Play Sektor 4
+
+With Python 3 installed, start the local web server from the repository root.
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory sektor4
+```
+
+If you have npm, `npm run serve` runs the same server. Open
+[http://127.0.0.1:8000/](http://127.0.0.1:8000/) in your browser and click
+**Schicht beginnen** to start your shift.
+
+Press `Space` to pause. Press `X` and click dirt to mark it for excavation,
+or press `V` to switch to the wiring view. Stop the server with `Ctrl+C` in
+the terminal where you started it. [Full controls](#controls)
 
 ## Run two local seats
 
@@ -82,16 +116,19 @@ a Bevy client, or a seven-day campaign.
 ## Sektor 4 — browser prototype
 
 Run `npm run serve` on your own machine and open `http://127.0.0.1:8000/`.
-For a blocky isometric view of the same grid — the "show me where things are"
-view, with no game loop attached — open `/tools/iso.html`, or run
-`node tools/iso_preview.js` for a single file that opens from disk.
+The browser build lives in [`sektor4/`](sektor4/).
 
-For the graphical ceiling as it stands today, open `/tools/ward4.html`: Ward 4
-inside, the street outside and Sektor 4 on one lattice, with lighting, fog,
-weather and a seat switcher. `1` `2` `3` change space, `S` cycles
-patient/staff/author, drag to pan. It reads no session and no journal. See
-[rendering](docs/rendering.md) for what both pages are, and what a real ward
-renderer would still have to solve.
+Two views of the grid, neither of which touches the rules:
+
+- `/tools/iso.html` — a blocky isometric plan of the Sektor 4 grid. `node
+  tools/iso_preview.js` writes a single file that opens from disk.
+- `/tools/ward4.html` — the graphical ceiling as it stands: Ward 4 inside, the
+  street outside and Sektor 4 on one lattice, with lighting, fog, weather and a
+  seat switcher. `1` `2` `3` change space, `S` cycles patient/staff/author,
+  drag to pan. It reads no session and no journal.
+
+See [rendering](docs/rendering.md) for what both pages are, and what a real
+ward renderer would still have to solve.
 
 A post-apocalyptic bunker-management sim in the spirit of **Sheltered × Oxygen
 Not Included × BoomTown**, skinned as an institutional surveillance terminal in the
@@ -175,7 +212,7 @@ is uppercase German institutional copy. The bottom strip is a looping
 ### Layout
 
 ```
-./
+sektor4/
   index.html      shell + HUD
   style.css       brutalist CRT theme
   config.js       all tuning constants & data
@@ -185,13 +222,14 @@ is uppercase German institutional copy. The bottom strip is a looping
   ui.js           inspector, build menu, log, overlays
   main.js         loop, input, events, day cycle
   audio.js        cold-wave sequencer (WebAudio)
-  tools/smoke.js  headless simulation harness
-  tools/dom_test.js  jsdom boot/integration test
+tools/
+  smoke.js        headless simulation harness
+  dom_test.js     jsdom boot/integration test
 ```
 
 ### Tuning
 
-The bunker’s tuning is in `config.js`. `npm install` followed by `npm test`
+The bunker’s tuning is in [`sektor4/config.js`](sektor4/config.js). `npm install` followed by `npm test`
 runs its stochastic headless simulation and DOM check. The harness now
 prepares a reachable airlock landing instead of relying on a lucky dig.
 See the [baseline audit](docs/transition-audit.md#evidence-to-preserve-before-porting)
