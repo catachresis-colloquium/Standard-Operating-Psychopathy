@@ -51,7 +51,9 @@ Object.defineProperty(window.HTMLElement.prototype, 'clientHeight', { get() { re
 const page = fs.readFileSync(path.join(root, 'tools/iso.html'), 'utf8');
 
 // Pull the inline script out of the page so the test exercises the real code.
-const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+// Case-insensitive and attribute-tolerant so it is not a bad tag filter; the
+// negative lookahead skips <script src=...>, which are never inline.
+const scripts = [...page.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
 if (scripts.length !== 1) throw new Error(`expected one inline script, found ${scripts.length}`);
 
 // The browser build moved into sektor4/; read it from wherever it lives.
