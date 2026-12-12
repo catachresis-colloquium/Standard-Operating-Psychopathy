@@ -1,0 +1,82 @@
+name: Creusot image
+
+# The Rust lane's solver evidence, run in the estate's pinned prover image
+# instead of a ~150-minute opam bootstrap on a GitHub runner.
+#
+# The image, its pins and its own four controls (Creusot positive/negative,
+# Verus positive/negative) belong to hyperpolymath/prover-images. This
+# workflow only consumes it, by digest, and asserts that the checkers it
+# finds are the ones verification/creusot/check.sh requires.
+#
+# The digest below is the linux/amd64 child manifest of the published
+# `sha-bc0c324d…` version, whose Containerfile pins Creusot 0.15.0 at commit
+# fd4d85b2c237ef93147e99f6a0c04acfc89a6a17 on nightly-2026-08-03. Those are
+# the same pins check.sh greps for. If that image is rebuilt from a different
+# commit, this digest must be updated deliberately, not floated.
+
+on:
+  pull_request:
+    paths:
+      - 'crates/sop-ward/src/kernel.rs'
+      - 'verification/creusot/**'
+      - '.github/workflows/creusot-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/hyperpolymath/prover-images/rust-provers@sha256:365d30b0624233e504a97794efc2b4c69c56287c9201ace6b3d726f8c9d68caf
+      # The image's own uid, so cargo caches land in the directory it owns.
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Pinned locally, not just trusted: the digest above names an image, this
+      # names what it must contain. A silently rebuilt tag fails here instead of
+      # producing a proof receipt nobody can place.
+      - name: The image carries the checkers check.sh requires
+        run: |
+          cargo creusot version | tee "$RUNNER_TEMP/versions"
+          grep -Fx 'cargo-creusot 0.15.0' "$RUNNER_TEMP/versions"
+          grep -Fx 'Rust toolchain nightly-2026-08-03' "$RUNNER_TEMP/versions"
+          verus --version
+
+      # The consumer contract from the image's docs: nothing depends on $HOME,
+      # because a job container sets HOME=/github/home.
+      - name: Runtime contract
+        run: |
+          test "$(id -u)" = 1001
+          test "$HOME" = /github/home
+          test "$RUSTUP_HOME" = /opt/rust/rustup
+          test "$CARGO_HOME" = /opt/rust/cargo
+          test "$CREUSOT_DATA_HOME" = /opt/creusot/data
+          test "$XDG_CONFIG_HOME" = /opt/creusot/config
+
+      # check.sh without --test-only: translation, three goals, prover
+      # refusal on the one-vote mutant. It exits 3 if cargo-creusot is
+      # missing, which the step above has already ruled out.
+      - name: Translate, prove and refuse
+        run: verification/creusot/check.sh 2>&1 | tee "$RUNNER_TEMP/proof.txt"
+
+      # The receipt belongs where a reader can see it. The job log is not
+      # linkable from a pull request; the summary is, and it survives the log
+      # rolling over. Written even on failure, because a refusal is evidence
+      # too.
+      - name: Proof output in the job summary
+        if: always()
+        run: |
+          {
+            echo '### Creusot, in the pinned prover image'
+            echo
+            echo '```'
+            head -c 60000 "$RUNNER_TEMP/proof.txt" 2>/dev/null || echo '(no output captured)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
