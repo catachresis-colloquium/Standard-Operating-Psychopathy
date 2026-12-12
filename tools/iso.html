@@ -25,6 +25,7 @@
   td { padding: 1px 0; }
   td:last-child { text-align: right; color: #ffd98a; }
   .not { color: #ff0033; }
+  .dim { color: #8a6a1e; }
 </style>
 
 <header>
@@ -293,32 +294,47 @@ addEventListener('resize', draw);
 
 /* --- legend -------------------------------------------------------------- */
 function legend() {
-  const rows = Object.entries(SOP.OBJ)
-    .map(([k, def]) => {
-      const count = SOP.World.devices.filter(d => d.kind === k).length;
-      return count ? `<tr><td>${def.label}</td><td>${count}</td></tr>` : '';
-    })
-    .join('');
-  document.getElementById('legend').innerHTML = `
-    <p><b>Tile types</b><br>
-      <span class="swatch" style="background:${PAL.dirt.top}"></span>dirt<br>
-      <span class="swatch" style="background:${PAL.pocket.top}"></span>dirt, gas pocket<br>
-      <span class="swatch" style="background:${PAL.empty.top}"></span>carved space<br>
-      <span class="swatch" style="background:${PAL.wall.top}"></span>built wall<br>
-      <span class="swatch" style="background:${PAL.bedrock.top}"></span>bedrock
-    </p>
-    <p><b>Marks</b><br>
-      orange ✕ — standing dig order<br>
-      G — generator · C — consumer · O — inert<br>
-      cyan line — wired pair
-    </p>
-    <p><b>Devices placed</b></p>
-    <table>${rows}</table>
-    <p class="not">Not a ward renderer.</p>
-    <p style="color:#8a6a1e">This page draws Sektor 4, the reference
-    prototype. The ward (*No tea left*) is Rust with no browser build.
-    See docs/rendering.md.</p>
-  `;
+  // Built from DOM nodes, not a markup string. Nothing here is user input,
+  // but a legend that cannot execute markup is the better habit.
+  const el = document.getElementById('legend');
+  el.replaceChildren();
+  const add = (tag, text, cls) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (cls) node.className = cls;
+    el.appendChild(node);
+    return node;
+  };
+  add('p').appendChild(Object.assign(document.createElement('b'), { textContent: 'Tile types' }));
+  for (const [label, colour] of [
+    ['dirt', PAL.dirt.top], ['dirt, gas pocket', PAL.pocket.top],
+    ['carved space', PAL.empty.top], ['built wall', PAL.wall.top],
+    ['bedrock', PAL.bedrock.top],
+  ]) {
+    const line = add('span');
+    const sw = document.createElement('span');
+    sw.className = 'swatch';
+    sw.style.background = colour;
+    line.appendChild(sw);
+    line.appendChild(document.createTextNode(label));
+    add('br');
+  }
+  add('br');
+  add('p').appendChild(Object.assign(document.createElement('b'), { textContent: 'Marks' }));
+  for (const line of ['orange ✕ — standing dig order', 'G — generator · C — consumer · O — inert',
+                      'cyan line — wired pair']) add('span', line), add('br');
+  add('p').appendChild(Object.assign(document.createElement('b'), { textContent: 'Devices placed' }));
+  const table = add('table');
+  for (const [k, def] of Object.entries(SOP.OBJ)) {
+    const count = SOP.World.devices.filter(d => d.kind === k).length;
+    if (!count) continue;
+    const tr = document.createElement('tr');
+    const a = document.createElement('td'); a.textContent = def.label;
+    const b = document.createElement('td'); b.textContent = String(count);
+    tr.append(a, b); table.appendChild(tr);
+  }
+  add('p', 'Not a ward renderer.', 'not');
+  add('p', 'This page draws Sektor 4, the reference prototype. The ward (No tea left) is Rust with no browser build. See docs/rendering.md.', 'dim');
 }
 
 SOP.World.generate();

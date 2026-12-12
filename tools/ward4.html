@@ -429,18 +429,47 @@ function refreshHud() {
   document.getElementById('seatname').className = seat === 2 ? 'warn' : '';
 
   const know = document.getElementById('know');
+  const panel = (rows) => setPanel(know, rows);
+
   if (seat === 0 && space === 0) {
-    know.innerHTML = '<b>What you know</b><br>the trolley has not come<br>' +
-      'Jean is by the radiator<br>there is a key somewhere<br>' +
-      '<span style="color:#5f6a80">right: a real panel reads a page, never a session</span>';
+    panel([{ b: true, text: 'What you know' },
+      { text: 'the trolley has not come' },
+      { text: 'Jean is by the radiator' },
+      { text: 'there is a key somewhere' },
+      { text: 'right: a real panel reads a page, never a session', cls: 'muted' }]);
   } else if (seat === 1 && space === 0) {
-    know.innerHTML = '<b>Staff view</b><br>all lamps known<br>both rooms visible<br>' +
-      '<span style="color:#5f6a80">this is already more than a patient may see</span>';
+    panel([{ b: true, text: 'Staff view' },
+      { text: 'all lamps known' },
+      { text: 'both rooms visible' },
+      { text: 'this is already more than a patient may see', cls: 'muted' }]);
   } else if (seat === 2) {
-    know.innerHTML = '<b>Author view</b><br>the key is in the cutlery drawer<br>' +
-      'Dennis believes the tin<br><span class="warn">none of this may ship to a seat</span>';
+    panel([{ b: true, text: 'Author view' },
+      { text: 'the key is in the cutlery drawer' },
+      { text: 'Dennis believes the tin' },
+      { text: 'none of this may ship to a seat', cls: 'warn' }]);
   } else {
-    know.innerHTML = '';
+    panel([]);
+  }
+}
+
+/** Build the side panel from plain text nodes.
+    Deliberately not innerHTML: every string here is a constant, but a sink
+    that cannot take markup is worth more than one that currently is not
+    given any. */
+function setPanel(el, rows) {
+  el.replaceChildren();
+  for (const row of rows) {
+    const line = document.createElement('span');
+    if (row.cls) line.className = row.cls;
+    if (row.b) {
+      const strong = document.createElement('b');
+      strong.textContent = row.text;
+      line.appendChild(strong);
+    } else {
+      line.textContent = row.text;
+    }
+    el.appendChild(line);
+    el.appendChild(document.createElement('br'));
   }
 }
 
