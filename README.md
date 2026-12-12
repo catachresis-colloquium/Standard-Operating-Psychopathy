@@ -72,6 +72,7 @@ a Bevy client, or a seven-day campaign.
 - [Design journal and milestones](docs/design-journal.md) — why the note is allowed to be wrong.
 - [Proof map and checks](verification/README.md) — what the maths establishes, and where it stops.
 - [Authoring preview](verification/README.md#authoring-preview) — the same morning through Universal Modding Studio and Enaction.
+- [Other minds: what is and is not claimed](docs/theory-of-mind.md) — the three meanings of *compresence*.
 - [Sibling game findings](docs/reuse.md) · [Repository hand-offs](docs/hand-offs.md).
 - [Original transition audit](docs/transition-audit.md) — historical baseline, before this slice and the St Gabriel’s name.
 

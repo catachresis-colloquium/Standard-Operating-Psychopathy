@@ -101,7 +101,7 @@ models() {
     cp -r "$work/trope/verification/proofs/agda/theorem-b/TB" .
     local base=(--no-libraries --safe --double-check -i .)
     local ordinary=("${base[@]}" --without-K --cubical-compatible)
-    for f in SameWorld Umwelt Pantry Disclosure TwoSeats; do agda "${ordinary[@]}" "$f.agda"; done
+    for f in SameWorld Umwelt Pantry Disclosure TwoSeats Compresence; do agda "${ordinary[@]}" "$f.agda"; done
     agda "${ordinary[@]}" --guardedness SameWorldCo.agda
     agda "${base[@]}" --cubical Bridge.agda
     agda "${base[@]}" --cubical --guardedness SameWorldCubical.agda
