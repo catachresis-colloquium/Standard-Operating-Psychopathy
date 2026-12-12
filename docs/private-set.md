@@ -255,8 +255,12 @@ The failure mode this row guards against is the obvious one: making `ready`
 advance the phase on one vote. Then my page changes when you are ready, before
 the clock does, and I have observed your private state. `kernel::advance`'s
 mutant in `verification/creusot/check.sh` is exactly this, and the Creusot gate
-refuses it. It is **not** covered by `leak-control`, which mutates only the
-cursor.
+refuses it. It was **not** covered by `leak-control`, which mutates only the
+cursor; `verification/check.sh ready-control` now applies the same mutant and
+requires `tests/console.rs`'s
+`one_ready_vote_does_not_move_the_clock_or_the_other_seat` to fail on the clock
+assertion specifically. Shell evidence about the bytes, solver evidence about
+the goal, and neither a proof.
 
 == 6. The audit result that matters
 
@@ -310,9 +314,11 @@ Nothing in R1–R5 has to change. Two things are added by doing the enumeration:
 The enumeration makes §8.2 of the release rule cheaper: there is now a list to
 mutate, one row at a time. Cheapest first:
 
-1. **`ready` two-vote.** Add a `leak-control` mutant for the phase advance, or
-   record that the Creusot mutant already covers it and the shell control does
-   not. This is the row §5 says is untested by `leak-control`.
+1. **`ready` two-vote** — _done_. `check.sh ready-control` mutates `advance` to
+   one vote and requires the new console test to fail for that reason. The
+   mutant is modelled against the real code paths (clean: alone Morning, both
+   Afternoon; mutant: alone already Afternoon), but the Rust has not been
+   compiled in this sandbox — CI is the first real run.
 2. **The journal-length row.** Write a test that fails if any page field is a
    function of `journal.len()` other than `accepted`.
 3. **Timing.** Either measure it and record the number, or state that reconnect
