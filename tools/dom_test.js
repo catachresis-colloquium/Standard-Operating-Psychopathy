@@ -7,7 +7,9 @@ const path = require('path');
 
 const prototypeDir = path.join(__dirname, '..', 'sektor4');
 const html = fs.readFileSync(path.join(prototypeDir, 'index.html'), 'utf8');
-const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true });
+// 'dangerously' so injected <script> nodes actually run (no eval needed).
+// External <script src> tags are not fetched: jsdom does not load resources.
+const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true });
 const { window } = dom;
 
 // ---- canvas 2D stub ----
@@ -28,9 +30,14 @@ Object.defineProperty(window.HTMLElement.prototype, 'clientHeight', { get() { re
 window.HTMLCanvasElement.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, width: 900, height: 600 });
 
 // ---- load game scripts in order ----
+// No eval: append each script node and let jsdom run it.
 for (const f of ['config.js', 'audio.js', 'world.js', 'ai.js', 'render.js', 'ui.js', 'main.js']) {
   const src = fs.readFileSync(path.join(prototypeDir, f), 'utf8');
-  window.eval(src);
+  const el = window.document.createElement('script');
+  el.textContent = src;
+  el.dataset.file = f;
+  window.document.body.appendChild(el);
+  el.remove();
 }
 
 // ---- boot ----
