@@ -180,9 +180,11 @@ is uppercase German institutional copy. The bottom strip is a looping
 ### Tuning
 
 The bunker’s tuning is in `config.js`. `npm install` followed by `npm test`
-runs its stochastic headless simulation and DOM check. See the [baseline
-audit](docs/transition-audit.md#evidence-to-preserve-before-porting) for
-known variation in the airlock test. These are not tests of the ward.
+runs its stochastic headless simulation and DOM check. The harness now
+prepares a reachable airlock landing instead of relying on a lucky dig.
+See the [baseline audit](docs/transition-audit.md#evidence-to-preserve-before-porting)
+for the original failures. To repeat the boarding regression, run
+`node --random-seed=8 tools/smoke.js 9600`. These are not tests of the ward.
 
 ### NDW styling notes
 

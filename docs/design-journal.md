@@ -60,6 +60,10 @@ The [trope experiment](../verification/pantry/UseFloors.agda) gives the compleme
 
 **The third audience is the author.** Universal Modding Studio can ask why Margaret changed her mind. In the drawer opening, the first suspicion is wrong and the next inspection corrects it. Dennis’s certainty is about the **words** he read and heard; neither asserts where the key now is. The [authoring preview](../verification/README.md#authoring-preview) can show the full explanation. The game must never send the author’s response to a player. This boundary matters more than a choice of rendering engine.
 
+## 2026-12-12 · 06 — A test must reach the choice it claims to test
+
+**Reference build only.** [The audit](transition-audit.md#evidence-to-preserve-before-porting) found an airlock legal to build but impossible for the selected subject to reach. A “never boarded” failure can therefore be a bad departure fixture, not a failed expedition. The [harness](../tools/smoke.js) now finds a reachable approach, digs the landing if necessary, then exercises the actual boarding, return and save/load paths. Repeating the audit on Node 22.22.3 at 9,600 ticks, seeds 1–12 all boarded, returned and passed save/load, including 8 and 12. Seeds 3 and 4 had no arrivals before the colony died. The harness now says so instead of claiming arrival coverage. This changes no browser rules. Keep the corresponding ward distinction: a permitted attempt is not a guaranteed successful outcome.
+
 ## Next experiments, in order
 
 The target is a **seven-day co-op story**, two player residents in a cast of about six adults, roughly ten rooms, a small parish, four or five lifetime vocations, one paired learning relationship, a house with a temperament, and a cat. This is a scope budget, not an inventory of finished features.

@@ -1,5 +1,5 @@
 /* Headless smoke test: runs the real simulation (world + AI) without a DOM.
-   Usage: node game/tools/smoke.js [ticks] */
+   Usage: node tools/smoke.js [ticks] */
 global.window = global;
 require('../config.js');
 require('../world.js');
@@ -198,19 +198,28 @@ world.res.beton = Math.max(world.res.beton, 40);
 world.res.oel = Math.max(world.res.oel, 100);
 world.res.rationen = Math.max(world.res.rationen, 150);
 
-// 1) place the single airlock in the bedrock ceiling over an open tile
-let airBuilt = false;
-for (let x = 2; x < world.W - 2 && !airBuilt; x++) {
-  const r = world.tryBuild('airlock', x, SOP.DIG_TOP - 1);
-  if (r.ok) { airBuilt = true; console.log(`[phase2] LUFTSCHLEUSE @ (${x},${SOP.DIG_TOP - 1})`); }
+// 1) Prepare a free approach above HAB rather than relying on a random
+// dig reaching row 5. The first legal build site can be unreachable.
+const landing = SOP.DIG_TOP;
+const airRow = landing - 1;
+let expSubject;
+for (let x = 3; x <= 15; x++) {
+  if (!world.walkable(x, landing + 1)) continue;
+  if (world.inmates.some(i => !i.dead && !i.away && i.tx === x && i.ty === landing)) continue;
+  const candidate = world.inmates.find(i => !i.dead && !i.away &&
+    world.findPath(i.tx, i.ty, x, landing + 1) !== null);
+  if (!candidate) continue;
+  if (world.orderDig(x, landing)) world.completeDig(x, landing, candidate);
+  if (!world.tryBuild('airlock', x, airRow).ok) continue;
+  expSubject = candidate;
+  console.log(`[phase2] LUFTSCHLEUSE @ (${x},${airRow})`);
+  break;
 }
-assert(airBuilt, 'airlock could not be placed');
-assert(!world.tryBuild('airlock', 5, SOP.DIG_TOP - 1).ok, 'second airlock must be rejected');
+assert(expSubject, 'no accessible airlock and expedition candidate');
+assert(!world.tryBuild('airlock', 5, airRow).ok, 'second airlock must be rejected');
 
 // 2) launch an expedition through main.js and wait for board + return
 SOP.Main.headlessStart();
-const expSubject = world.inmates.find(i => !i.dead && !i.away);
-assert(expSubject, 'no expedition candidate');
 SOP.Main.startExpedition(expSubject.name);
 assert(expSubject.boarding && expSubject.goal && expSubject.goal.act === 'expedition', 'startExpedition did not board');
 
@@ -253,8 +262,11 @@ const survivorsNow = world.inmates.filter(i => !i.dead).length;
 assert(SOP.Main.stats.arrivals >= 1 || survivorsNow === 0,
   'no newcomer arrived although colony alive');
 assert(world.inmates.filter(i => !i.dead).length <= SOP.MAX_INMATES, 'colony exceeds MAX_INMATES');
-if (survivorsNow === 0) console.log('[phase2] colony died before arrivals — mechanic verified on long runs');
-console.log(`[phase2] ARRIVALS OK — n=${SOP.Main.stats.arrivals}, roster=${world.inmates.filter(i => !i.dead).map(i => i.name).join(',')}`);
+if (SOP.Main.stats.arrivals === 0) {
+  console.log('[phase2] ARRIVALS NOT OBSERVED — colony died');
+} else {
+  console.log(`[phase2] ARRIVALS OK — n=${SOP.Main.stats.arrivals}, roster=${world.inmates.filter(i => !i.dead).map(i => i.name).join(',')}`);
+}
 
 // 4) save → corrupt → load → continue
 const snap = SOP.Main.saveData();
@@ -264,7 +276,7 @@ world.tiles[8][8].o2 = 0; world.tiles[8][8].gas = 90;
 const deadBefore = world.inmates.filter(i => i.dead).length;
 assert(SOP.Main.loadData(JSON.parse(wire)), 'loadGame rejected the save');
 assert(world.res.oel === snap.world.res.oel, 'res not restored');
-assert(world.tiles[8][8].gas < 50, 'tile gas not restored');
+assert(world.tiles[8][8].gas === snap.world.tiles[8][8].gas, 'tile gas not restored');
 assert(world.inmates.length === snap.inmates.length, 'roster size changed on load');
 assert(world.devices.some(d => d.kind === 'airlock'), 'airlock lost on load');
 for (let s = 0; s < 800; s++) SOP.Main.step(); // sim continues after load
