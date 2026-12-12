@@ -127,9 +127,9 @@ wrong thing is itself a leak channel.
 
 == Next step, in focus order
 
-1. Write the **release rule** down once, in one place, as the thing all three
-   implementations answer to. (Prose first — it is a specification, and the
-   repo's discipline is to say what may be said before implementing.)
+1. **The release rule, written down once** — _done_, link:release-rule.md[release-rule.md].
+   It found four consumers, not three: `sektor4/` has no seat concept at all,
+   which is now stated rather than assumed away.
 2. Extend `leak-control` to drawn frames. (Days; needs `--frames`.)
 3. Declare `src/aspects/integrity` only when the durable private state exists
    to be attested.
