@@ -1,0 +1,12 @@
+[workspace]
+[package]
+name = "parish-contracts"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[lib]
+path = "../../crates/sop-parish/src/kernel.rs"
+[dependencies]
+creusot-std = "=0.15.0"
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(creusot)"] }
