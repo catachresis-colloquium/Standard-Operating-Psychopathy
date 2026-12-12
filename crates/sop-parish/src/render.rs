@@ -57,7 +57,11 @@ impl Frame {
     }
     pub fn draw(&mut self, app: &App) {
         if app.location != crate::Location::Parish {
-            self.ward(app);
+            if let Some(s) = &app.shift {
+                self.shift_room(app, s)
+            } else {
+                self.ward(app)
+            };
             return;
         }
         self.0.fill(PAPER);
@@ -241,8 +245,12 @@ impl Frame {
             1,
             PAPER,
         );
+        if let Some(s) = &app.shift {
+            self.shift_outside(app, s);
+        }
     }
 }
+mod first_shift;
 mod ward;
 fn on(b: bool) -> &'static str {
     if b { "ON" } else { "OFF" }

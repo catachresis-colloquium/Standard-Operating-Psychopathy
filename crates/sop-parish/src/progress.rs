@@ -35,9 +35,14 @@ fn directory() -> io::Result<PathBuf> {
 fn write(app: &App, out: &mut File) -> io::Result<()> {
     let area = match app.location {
         Location::Parish => "parish",
+        Location::Muster => "muster",
+        Location::Kitchen => "kitchen",
         Location::Dayroom => "dayroom",
         Location::InnerDoor => "door",
     };
+    if let Some(shift) = &app.shift {
+        writeln!(out, "{}", shift.record())?;
+    }
     writeln!(
         out,
         "{HEADER}\n{area} {} {}\n{}",
@@ -52,7 +57,13 @@ fn write(app: &App, out: &mut File) -> io::Result<()> {
     app.ink.write_to(&mut *out)?;
     writeln!(out, "END")
 }
-fn decode(s: &str) -> Option<App> {
+fn decode(s: &str, first_shift: bool) -> Option<App> {
+    let (shift, s) = if first_shift {
+        let (line, rest) = s.split_once('\n')?;
+        (Some(crate::shift::Shift::decode(line)?), rest)
+    } else {
+        (None, s)
+    };
     let (record, ink) = s.strip_suffix("END\n")?.split_once("SOP-INK/1 ")?;
     let mut lines = record.lines();
     if lines.next()? != HEADER {
@@ -60,12 +71,20 @@ fn decode(s: &str) -> Option<App> {
     }
     let mut place = lines.next()?.split_whitespace();
     let location = match place.next()? {
+        "muster" if first_shift => Location::Muster,
+        "kitchen" if first_shift => Location::Kitchen,
         "parish" => Location::Parish,
         "door" => Location::InnerDoor,
         "dayroom" => Location::Dayroom,
         _ => return None,
     };
     let scout = (place.next()?.parse().ok()?, place.next()?.parse().ok()?);
+    if shift
+        .as_ref()
+        .is_some_and(|s| !s.valid_place(location, scout))
+    {
+        return None;
+    }
     if place.next().is_some()
         || !kernel::inside(scout.0, scout.1)
         || (location != Location::Parish && scout != GATE)
@@ -96,6 +115,7 @@ fn decode(s: &str) -> Option<App> {
         return None;
     }
     Some(App {
+        shift,
         location,
         survey: Survey { scout, observed },
         ink,
@@ -104,10 +124,16 @@ fn decode(s: &str) -> Option<App> {
         ..App::default()
     })
 }
-fn load(path: &Path) -> io::Result<App> {
+fn load(path: &Path, first_shift: bool) -> io::Result<App> {
     let file = match File::open(path) {
         Ok(f) => f,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(App::default()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            return Ok(if first_shift {
+                App::first_shift()
+            } else {
+                App::default()
+            });
+        }
         Err(e) => return Err(e),
     };
     let mut record = String::new();
@@ -115,11 +141,12 @@ fn load(path: &Path) -> io::Result<App> {
     if record.len() as u64 > MAX_BYTES {
         return Err(invalid());
     }
-    decode(&record).ok_or_else(invalid)
+    decode(&record, first_shift).ok_or_else(invalid)
 }
 /// Hold the companion lock across load, play and atomic replacement. The lock
 /// stays on the same inode when the save itself is replaced.
-pub(crate) fn with_scout(
+pub(crate) fn with_profile(
+    first_shift: bool,
     play: impl FnOnce(&mut App) -> Result<(), Box<dyn Error>>,
 ) -> Result<(), Box<dyn Error>> {
     let dir = directory()?;
@@ -138,11 +165,12 @@ pub(crate) fn with_scout(
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
-    let lock = options.open(dir.join("scout.lock"))?;
+    let stem = if first_shift { "first-shift" } else { "scout" };
+    let lock = options.open(dir.join(format!("{stem}.lock")))?;
     lock.try_lock()
         .map_err(|e| io::Error::other(format!("Cannot lock the scout save: {e}")))?;
-    let path = dir.join("scout.save");
-    let mut app = load(&path)?;
+    let path = dir.join(format!("{stem}.save"));
+    let mut app = load(&path, first_shift)?;
     play(&mut app)?;
     private_replace(&path, |out| write(&app, out))?;
     #[cfg(unix)]

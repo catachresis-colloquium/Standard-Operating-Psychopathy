@@ -5,6 +5,8 @@ use std::{fs, io, path::Path};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Location {
     Dayroom,
+    Kitchen,
+    Muster,
     InnerDoor,
     Parish,
 }
@@ -17,7 +19,12 @@ fn hits(p: (f32, f32), (x, y, w, h): (i32, i32, i32, i32)) -> bool {
 }
 impl App {
     pub(crate) fn use_gate(&mut self) {
-        let (next, message) = match self.location {
+        if self.shift_done() {
+            return;
+        }
+        let (mut next, mut message) = match self.location {
+            Location::Muster => return,
+            Location::Kitchen => (Location::Dayroom, "Back in the dayroom."),
             Location::Dayroom => (Location::InnerDoor, "At the brass latch. E opens the gate."),
             Location::InnerDoor => (
                 Location::Parish,
@@ -32,16 +39,41 @@ impl App {
         if self.location == Location::InnerDoor && next == Location::Parish {
             self.pan = centre(GATE);
         }
+        if self.location != next {
+            self.time_passes();
+        }
+        if self.location == Location::Parish && next == Location::InnerDoor {
+            self.arrived_home();
+            if let Some(s) = &self.shift {
+                if s.fire() != crate::shift::Fire::Quiet {
+                    next = Location::Muster;
+                    message = s.muster_scene();
+                }
+            }
+        }
+        if self.location == Location::InnerDoor && next == Location::Parish {
+            if let Some(s) = &mut self.shift {
+                s.leave_ward();
+            }
+        }
         self.location = next;
         self.status = message.into();
     }
     pub(crate) fn ward_click(&mut self, p: (f32, f32)) {
-        if self.location == Location::Parish {
+        if self.shift_done()
+            || matches!(
+                self.location,
+                Location::Parish | Location::Kitchen | Location::Muster
+            )
+        {
             return;
         }
         if hits(p, DOOR) {
             self.use_gate();
         } else if hits(p, BENCH) {
+            if self.location != Location::Dayroom {
+                self.time_passes();
+            }
             self.location = Location::Dayroom;
             self.status = "At the dayroom bench.".into();
         }
