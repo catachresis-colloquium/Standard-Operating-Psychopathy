@@ -111,21 +111,24 @@ there is art, animation and a camera to justify it. Specifically:
   (a) is not throwaway work: it is the leak test that a Bevy version would
   still have to pass.
 
-`docs/hand-offs.md` already defers "one-seat Bevy views" to milestone **M2**
-in the design journal. That ordering is right.
+The [ultraplan](ultraplan.md#the-interrupted-morning) puts the engine
+decision after a playable M2 test, not on the path to a first picture.
 
 ## 4. What I actually built
 
-The ward cannot be drawn in a browser from here: no Rust toolchain is
-available in this environment, `static.rust-lang.org` is unreachable, and the
-crates are not vendored. So rather than sketch pixels that cannot run, I
-added a **working 8-bit renderer for the reference prototype** (Sektor 4) and
-diagnosed what it can and cannot show.
+The isometric and ceiling demos began as **reference renderers for Sektor 4**:
+there was no Rust toolchain available in the original environment and the
+crates were not vendored. They remain useful working drawings, but not ward
+views. F2 now adds a separate **still recording viewer** for the Rust ward in
+[`tools/ward_recording.html`](../tools/ward_recording.html). It draws the
+checked single-seat fixture; it is not a live client. F3 still needs a real
+browser pixel and accessibility audit.
 
 Two ways to look at it:
 
-- `npm run serve`, then open `/tools/iso.html` — the live version, which
-  loads the real `config.js` and `world.js` and regenerates the bunker on `g`.
+- Open `tools/iso.html` from disk — it loads `config.js` and `world.js`
+  from `sektor4/` and regenerates the bunker on `g`. `npm run serve`
+  serves the bunker directory alone, not the tools.
 - `node tools/iso_preview.js` writes `tools/iso.standalone.html`, a single
   file with everything inlined, which opens from disk with no server. It is
   generated, so it is git-ignored and not reviewed as source.
@@ -146,24 +149,50 @@ mostly solid rock, so the renderer frames the *carved* space instead
 same problem in reverse: a really big view of two rooms would show things a
 seat has not earned.
 
-**What it is not:** a ward renderer, a game client, or evidence that the ward
-can be drawn. It has no connection to `Session`, and it must not be pointed
-at one until the §2 sentence exists. The legend says so on the page, and
-`iso_test.js` fails if that disclaimer is removed.
+**What the Sektor 4 renderer is not:** a ward renderer, a game client, or
+evidence of player privacy. It has no connection to `Session`. The separate
+ward recording viewer consumes checked `View` fixtures and warns that its
+future frames are author/review material. It does not yet connect to a live
+session or establish pixel-level privacy. `iso_test.js` keeps the reference
+demo’s disclaimer in place.
 
 ## 5. The recommended order
 
-1. **Write the release sentence** for a rendered seat. One page. What may be
-   seen: rooms, own position, objects the seat has personally inspected,
-   public readout. What may not: the other resident's position unless it is
-   in `Shared`, the other resident's private objects, the key, any frame
-   counter that reveals history.
-2. **Build (a)** against that sentence, fed by a *fixture* of `View`s
-   exported from the Rust side (a small `--frames` flag writing one JSON
-   per accepted command). Fixture first, live session later.
-3. **Extend `leak-control`** to compare rendered frames for the two-history
-   pair. This is the check that makes the picture trustworthy, and it is the
-   part worth publishing.
+### Resident screen rule
+
+**Proposed for the two-room morning.** Given the same starting page, permitted
+updates, own requests and local display settings, a resident must receive the
+same sequence of responses and see the same scene. **A private action that
+changes nothing the resident may observe must not itself trigger an update.**
+
+| Occasion | Allowed | Not allowed |
+| --- | --- | --- |
+| Entry or reconnect | One current [resident view](../crates/sop-ward/src/view.rs), including own next request number and ready state. | Catch-up log, other seat, scenario switches, elapsed command count or author mode. |
+| Looking at the room | Fixed layout, own room, shared phase, lock, cups and tea. The board’s occupancy is visible only in the dayroom. | Another resident’s movements or pockets, an unsearched key or an indication that it is missing. |
+| Remembering | Own recall, last search, note read, voices heard, Len’s answer if obtained, own pocket, tone and offered actions. Keep past observations in the past tense. | A live inventory disguised as memory. Neither the last search nor a `take` control disappears merely because the other seat takes the key. |
+| A request from this resident | The resident’s own result, retry or refusal. An explicit request can deserve a reply even when its page is unchanged. | A global sequence, private cause, witness ID or indication of somebody else’s failed attempt. |
+| The other resident acts | Send a change the recipient can perceive, e.g. unlocking the pantry or pinning a scrap in sight. Otherwise send nothing. | An identical extra message, sound, focus change, cursor gap or animation triggered by a silent move. |
+
+The host makes the release decision. A renderer gets only the resulting
+page and the resident’s own response, plus static assets and local controls.
+It may repaint locally. A privileged recording can count every command; a
+player stream cannot. Compare the **actual ordered output before removing
+any duplicates**, including controls and accessible text, in the
+[two-save experiment](ultraplan.md#the-two-saves). This does not address
+network timing. Review the shared readout again before anybody goes outside.
+
+### Build order
+
+1. The resident rule and private/public paired cases are written down.
+2. **Done: export one seat** with `--frames m|d`. `verification/check.sh
+   leak-control` now catches a deliberately duplicated, redacted page as well
+   as a changed cursor. These are ordered JSON releases, not screenshots.
+3. **Next: draw (a)** from these real one-seat recordings. Fixture first, live
+   session later.
+4. **Still open: extend `leak-control`** to compare rendered frames for the
+   two-history pair: actual drawing instructions, accessible text and pixels.
+   This is the check that makes the picture trustworthy, and the part worth
+   publishing.
 4. Only then discuss an engine, and ask what the engine is for. If the answer
    is "camera, lighting, animation", Bevy may be right. If the answer is "we
    want to see where things are", it is a canvas and a palette — which is
@@ -208,12 +237,11 @@ Per frame it gives you today:
 | Weather and time | rain with reflections, dust motes, morning/afternoon/night tints |
 | Screen feel | vignette, pixel-font labels, letterboxed HUD, drag to pan, wheel to zoom |
 
-**The point worth keeping** is not the number of gradients. It is that the
-lighting function *is* the privacy rule. A patient sees a smaller, dimmer
-ward than staff do, and the same `lightAt` call that dims a far room is the
-one that would enforce "you have not been there yet". That is a rendering
-architecture in which the leak check (§2, §5) is one function, not a review
-of every draw call.
+**The point worth keeping** is the way a single lighting function can
+express a difference of viewpoint. In this demo a patient sees a smaller,
+dimmer ward than staff do. **Lighting is not an access boundary.** A real
+player must not receive the hidden room contents in the first place.
+Use `lightAt` on permitted data only, after the release decision in §5.
 
 **What it still is not.** The ward interior is invented furniture, not the
 Rust rules. Nothing reads a `Session`, and `tools/ward4_test.js` fails if the
@@ -225,10 +253,10 @@ because their positions are exactly what a seat may not see.
 
 | Step | Effort | What it buys | What it costs |
 | --- | --- | --- | --- |
-| **A. `--frames` in the Rust console** — one JSON `View` per accepted command | ~20 lines, an afternoon of review | real pages to draw from; the only step that touches the rules | a small new output format in the trusted console |
-| **B. Draw one seat from fixtures** | days | the actual game, in blocks, leak-safe by construction | authoring art for ten rooms; fixture plumbing |
+| **A. `--frames` in the Rust console** — one seat, explicit releases | done, Rust tests and mutation gate | real pages to draw from | a versioned output format maintained separately from OTP |
+| **B. Draw one seat from fixtures** | days | a recording of the real morning in blocks | two rooms, accessible labels and fixture plumbing |
 | **C. Frame-level `leak-control`** | days | published evidence that the *picture* obeys the release rule | a second asserting test harness over images |
-| **D. Lighting as the privacy mechanism** | weeks | one function to audit instead of every draw call | a light model that must be justified, not just tuned |
+| **D. Lighting as a cue** | weeks | a legible difference of viewpoint | a light model and checks against the permitted view |
 | **E. Bevy** | weeks–months | cameras, animation, post, scale | a large dependency in an `--offline` repo; an ECS that wants to own the loop that journal entry 05 keeps single |
 
 The honest ordering is A → B → C, and D only if B convinces you the picture

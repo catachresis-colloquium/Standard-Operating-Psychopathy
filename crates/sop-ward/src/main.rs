@@ -14,7 +14,10 @@ Local rehearsal: m for Margaret, d for Dennis. Type a seat to see its view,
 or a seat and a listed action, e.g. m walk. Walk between kitchen and dayroom.
 Read a note, listen to Jean and Len, or ask Len about his last tip.
 Ready waits for the other resident. Both ready at night ends the day.
-Type quit to leave.";
+Type quit to leave.
+
+Fixture export: --frames m|d emits one seat’s initial view and permitted
+updates as sop-seat-frame/1 JSON lines. Operator-only seat queries do not emit.";
 
 const ACTIONS: &[(&str, Action)] = &[
     ("walk", Action::Walk),
@@ -31,6 +34,118 @@ const ACTIONS: &[(&str, Action)] = &[
     ("brew", Action::Brew),
     ("ready", Action::Ready),
 ];
+
+fn seat_name(seat: Seat) -> &'static str {
+    match seat {
+        Seat::Margaret => "margaret",
+        Seat::Dennis => "dennis",
+    }
+}
+
+fn room_name(room: Room) -> &'static str {
+    match room {
+        Room::Dayroom => "dayroom",
+        Room::Kitchen => "kitchen",
+    }
+}
+
+fn spot_name(spot: Spot) -> &'static str {
+    match spot {
+        Spot::Tin => "tin",
+        Spot::Drawer => "drawer",
+    }
+}
+
+fn finding_json(finding: Finding) -> String {
+    match finding {
+        Finding::Found(spot) => {
+            format!("{{\"result\":\"found\",\"spot\":\"{}\"}}", spot_name(spot))
+        }
+        Finding::Empty(spot) => {
+            format!("{{\"result\":\"empty\",\"spot\":\"{}\"}}", spot_name(spot))
+        }
+    }
+}
+
+fn option_finding_json(finding: Option<Finding>) -> String {
+    finding.map_or_else(|| "null".into(), finding_json)
+}
+
+fn action_json(action: Action) -> String {
+    match action {
+        Action::Walk => "\"walk\"".into(),
+        Action::Look(spot) => format!("{{\"look\":\"{}\"}}", spot_name(spot)),
+        Action::Take => "\"take\"".into(),
+        Action::Pin => "\"pin\"".into(),
+        Action::Read => "\"read\"".into(),
+        Action::Remove => "\"remove\"".into(),
+        Action::Listen => "\"listen\"".into(),
+        Action::AskLen => "\"ask_len\"".into(),
+        Action::Unlock => "\"unlock\"".into(),
+        Action::Cups => "\"cups\"".into(),
+        Action::Brew => "\"brew\"".into(),
+        Action::Ready => "\"ready\"".into(),
+    }
+}
+
+/// Stable fixture envelope. It contains only the chosen seat's View and an
+/// explicit response to that seat's own request; never a host tick or cause.
+fn frame_json(view: &View, response: Option<&str>) -> String {
+    let mind = view.cognition;
+    let shared = view.shared;
+    let actions = view
+        .actions
+        .iter()
+        .copied()
+        .map(action_json)
+        .collect::<Vec<_>>()
+        .join(",");
+    let recall = mind
+        .recall
+        .map_or_else(|| "null".into(), |s| format!("\"{}\"", spot_name(s)));
+    let board = mind
+        .board_occupied
+        .map_or_else(|| "null".into(), |b| b.to_string());
+    let len_answer = mind
+        .len_answer
+        .map_or_else(|| "null".into(), |b| b.to_string());
+    let voices = mind.voices.map_or_else(
+        || "null".into(),
+        |[jean, len]| format!("[{},{}]", finding_json(jean), finding_json(len)),
+    );
+    let response = response.map_or_else(|| "null".into(), |s| format!("\"{s}\""));
+    let affect = match view.affect {
+        Affect::Expectant => "expectant",
+        Affect::Uneasy => "uneasy",
+        Affect::Relieved => "relieved",
+    };
+    format!(
+        "{{\"schema\":\"sop-seat-frame/1\",\"response\":{response},\"view\":{{\"seat\":\"{}\",\"next\":{},\"ready\":{},\"shared\":{{\"phase\":{},\"open\":{},\"cups\":{},\"tea\":{}}},\"cognition\":{{\"room\":\"{}\",\"pocket\":{},\"recall\":{recall},\"last_search\":{},\"board_occupied\":{board},\"last_read\":{},\"voices\":{voices},\"len_answer\":{len_answer}}},\"actions\":[{actions}],\"affect\":\"{affect}\"}}}}",
+        seat_name(view.seat),
+        view.next,
+        view.ready,
+        shared.phase,
+        shared.open,
+        shared.cups,
+        shared.tea,
+        room_name(mind.room),
+        mind.pocket,
+        option_finding_json(mind.last_search),
+        option_finding_json(mind.last_read),
+    )
+}
+
+fn emit_frame(view: &View, response: Option<&str>) {
+    println!("{}", frame_json(view, response));
+}
+
+fn input_seat(line: &str) -> Option<Seat> {
+    match line.split_whitespace().next()? {
+        "m" => Some(Seat::Margaret),
+        "d" => Some(Seat::Dennis),
+        _ => None,
+    }
+}
 
 fn place(spot: Spot) -> &'static str {
     match spot {
@@ -182,14 +297,24 @@ fn main() -> io::Result<()> {
     let mut opening = Opening::default();
     let mut demo = false;
     let mut worker = false;
-    for arg in std::env::args().skip(1) {
+    let mut frames = None;
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
         match arg.as_str() {
             "--len-checks" => opening.len_checks = true,
             "--drawer" => opening.key = Spot::Drawer,
-            "--demo" if !worker => demo = true,
-            "--worker" if !demo => worker = true,
+            "--demo" if !worker && frames.is_none() => demo = true,
+            "--worker" if !demo && frames.is_none() => worker = true,
+            "--frames" if !demo && !worker && frames.is_none() => {
+                frames = Some(match args.next().as_deref() {
+                    Some("m") => Seat::Margaret,
+                    Some("d") => Seat::Dennis,
+                    _ => return Err(io::Error::other("Use --frames m or --frames d.")),
+                });
+            }
+            "--frames" => return Err(io::Error::other("Use --frames exactly once, with m or d.")),
             "--help" => {
-                println!("{HELP}\nHost options: --demo, --len-checks, --drawer");
+                println!("{HELP}\nHost options: --demo, --len-checks, --drawer, --frames m|d");
                 return Ok(());
             }
             _ => return Err(io::Error::other("Unknown option. Try --help.")),
@@ -199,7 +324,11 @@ fn main() -> io::Result<()> {
     if worker {
         return worker::run(&mut game, io::stdin().lock(), io::stdout().lock());
     }
-    let interactive = io::stdin().is_terminal() && !demo;
+    let interactive = io::stdin().is_terminal() && !demo && frames.is_none();
+    let mut last_frame = frames.map(|seat| game.view(seat));
+    if let (Some(_), Some(view)) = (frames, last_frame.as_ref()) {
+        emit_frame(view, None);
+    }
     if interactive {
         println!("{HELP}\n\n{}", render(&game.view(Seat::Margaret)));
     }
@@ -232,6 +361,35 @@ fn main() -> io::Result<()> {
         }
         if demo {
             println!("\n> {input}");
+        }
+        if let Some(seat) = frames {
+            let actor = input_seat(input);
+            match dispatch(&mut game, input, false) {
+                Ok((Some(receipt), _)) if actor == Some(seat) => {
+                    let response = match receipt {
+                        Receipt::Applied => "applied",
+                        Receipt::AlreadyApplied => "already_applied",
+                    };
+                    let current = game.view(seat);
+                    emit_frame(&current, Some(response));
+                    last_frame = Some(current);
+                }
+                Ok((Some(_), _)) => {
+                    let current = game.view(seat);
+                    if last_frame.as_ref() != Some(&current) {
+                        emit_frame(&current, None);
+                        last_frame = Some(current);
+                    }
+                }
+                Ok((None, _)) => (), // host-only seat query, not a player release
+                Err(_) if actor == Some(seat) && input.split_whitespace().count() > 1 => {
+                    let current = game.view(seat);
+                    emit_frame(&current, Some("rejected"));
+                    last_frame = Some(current);
+                }
+                Err(e) => return Err(io::Error::other(e)),
+            }
+            continue;
         }
         match dispatch(&mut game, input, false) {
             Ok((receipt, view)) => {
