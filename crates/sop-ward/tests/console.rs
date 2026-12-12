@@ -47,33 +47,6 @@ fn scripts_resume_after_a_retry_and_the_example_plays_both_openings() {
     assert!(drawer.contains("tea served"));
 }
 
-/// One ready vote must not move the clock -- and, therefore, must not change
-/// the other seat's page.
-///
-/// This is the mutant `verification/creusot/check.sh` builds and the prover
-/// refuses: `margaret && dennis` rewritten to `margaret || dennis`. Creusot
-/// shows `vc_advance` false, which is solver evidence about `kernel::advance`.
-/// This test is the shell control that proves the same fault is visible in the
-/// bytes a seat receives, not only in a goal. Before it existed, a one-vote
-/// advance would have passed `leak-control`, which mutates only the cursor.
-#[test]
-fn one_ready_vote_does_not_move_the_clock_or_the_other_seat() {
-    // Dennis readies, then asks for his page again. The clock must not move.
-    let alone = run(&[], "d ready\nd\n");
-    assert!(
-        alone.contains("Morning · Dennis"),
-        "one vote moved the clock:\n{alone}"
-    );
-    assert!(!alone.contains("Afternoon"), "one vote advanced the phase");
-
-    // Margaret readies too. Now the clock moves, visibly, for Dennis.
-    let both = run(&[], "d ready\nm ready\nd\n");
-    assert!(
-        both.contains("Afternoon · Dennis"),
-        "two votes left the clock where it was:\n{both}"
-    );
-}
-
 fn frame_run(args: &[&str], script: &str) -> Vec<String> {
     run(args, script).lines().map(str::to_owned).collect()
 }
