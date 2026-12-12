@@ -60,18 +60,12 @@ fn scripts_resume_after_a_retry_and_the_example_plays_both_openings() {
 fn one_ready_vote_does_not_move_the_clock_or_the_other_seat() {
     // Dennis readies, then asks for his page again. The clock must not move.
     let alone = run(&[], "d ready\nd\n");
-    assert!(
-        alone.contains("Morning · Dennis"),
-        "one vote moved the clock:\n{alone}"
-    );
+    assert!(alone.contains("Morning · Dennis"), "one vote moved the clock:\n{alone}");
     assert!(!alone.contains("Afternoon"), "one vote advanced the phase");
 
     // Margaret readies too. Now the clock moves, visibly, for Dennis.
     let both = run(&[], "d ready\nm ready\nd\n");
-    assert!(
-        both.contains("Afternoon · Dennis"),
-        "two votes left the clock where it was:\n{both}"
-    );
+    assert!(both.contains("Afternoon · Dennis"), "two votes left the clock where it was");
 }
 
 fn frame_run(args: &[&str], script: &str) -> Vec<String> {
