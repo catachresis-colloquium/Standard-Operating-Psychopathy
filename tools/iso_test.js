@@ -14,8 +14,19 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 let fills = 0, strokes = 0;
 
-const dom = new JSDOM('<!DOCTYPE html><canvas id="c"></canvas><aside id="legend"></aside>', {
-  runScripts: 'outside-only',
+/** Run a script inside the jsdom page without eval: inject a <script> node.
+    jsdom executes it because the DOM was created with runScripts: 'dangerously'. */
+function runScript(window, code, label) {
+  const el = window.document.createElement('script');
+  el.textContent = code;
+  el.dataset.label = label;
+  window.document.body.appendChild(el);
+  el.remove();
+}
+
+
+const dom = new JSDOM('<!DOCTYPE html><html><body><canvas id="c"></canvas><aside id="legend"></aside></body></html>', {
+  runScripts: 'dangerously',
   pretendToBeVisual: true,
 });
 const { window } = dom;
@@ -46,11 +57,11 @@ if (scripts.length !== 1) throw new Error(`expected one inline script, found ${s
 // The browser build moved into sektor4/; read it from wherever it lives.
 const src = (file) => fs.readFileSync(path.join(root, 'sektor4', file), 'utf8');
 
-window.eval(src('config.js'));
-window.eval(src('world.js'));
+runScript(window, src('config.js'), 'config.js');
+runScript(window, src('world.js'), 'world.js');
 
 // The page generates its own world at boot, which is a deliberate write.
-window.eval(scripts[0]);
+runScript(window, scripts[0], 'iso.html');
 
 if (fills < 200) throw new Error(`drew too little: ${fills} fills`);
 if (strokes < 50) throw new Error(`grid lines missing: ${strokes} strokes`);
@@ -59,7 +70,7 @@ if (strokes < 50) throw new Error(`grid lines missing: ${strokes} strokes`);
 // world draws again but changes no state.
 const before = JSON.stringify(window.SOP.World.serialize());
 const fillsOnce = fills;
-window.eval('draw()');
+runScript(window, 'draw()', 'draw');
 const after = JSON.stringify(window.SOP.World.serialize());
 if (before !== after) throw new Error('draw() mutated world state');
 if (fills - fillsOnce < 200) throw new Error('second draw produced nothing');
