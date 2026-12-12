@@ -194,6 +194,49 @@ PY
     echo 'Paired pages caught the cursor leak.'
 }
 
+# One ready vote must not move the clock, and so must not redraw the other
+# seat's page. This is the same fault the Creusot gate refuses on kernel.rs
+# (Goal Coma.vc_advance); here it is caught in the bytes a seat receives.
+# Until this existed, leak-control mutated only the cursor, so a one-vote
+# advance passed the shell control while the prover rejected it.
+#
+# Every exit prints a single line starting READY-CONTROL:, because the runner
+# log is not reliably reachable and a bare exit 1 says nothing about why.
+ready_control() {
+    local test=one_ready_vote_does_not_move_the_clock_or_the_other_seat rc=0
+    cp -R "$here/../"{Cargo.toml,Cargo.lock,crates} "$work/"
+    cd "$work"
+    export CARGO_TARGET_DIR=$work/bin
+    # Gate first. Without it, cargo's exit 101 (a test that will not build, a
+    # missing test) is indistinguishable from the detection below.
+    if ! cargo test --locked --offline --test console "$test" -- --exact >"$work/gate.log" 2>&1; then
+        tail -n 25 "$work/gate.log" | sed 's/^/  | /' >&2
+        echo 'READY-CONTROL: the control test fails before any mutation' >&2
+        exit 1
+    fi
+    # The mutant the prover refuses, applied to the live kernel. Both greps are
+    # scoped to the executable body: the Pearlite contract above it also says
+    # `margaret && dennis`, so a file-wide grep would pass on the clause.
+    sed -i 's/if phase < 3 && margaret && dennis {/if phase < 3 \&\& (margaret || dennis) {/' \
+        crates/sop-ward/src/kernel.rs
+    grep -Fq 'if phase < 3 \&\& (margaret || dennis) {' crates/sop-ward/src/kernel.rs ||
+        { echo 'READY-CONTROL: the mutant did not apply; the control proves nothing' >&2; exit 1; }
+    if grep -Fq 'if phase < 3 && margaret && dennis {' crates/sop-ward/src/kernel.rs; then
+        echo 'READY-CONTROL: the mutant reverted' >&2; exit 1
+    fi
+    cargo test --locked --offline --test console "$test" -- --exact >"$work/ready.log" 2>&1 || rc=$?
+    if [[ $rc != 101 ]] || ! grep -Fq "test $test ... FAILED" "$work/ready.log"; then
+        cat "$work/ready.log"
+        echo 'READY-CONTROL: one-vote advance was not detected' >&2; exit 1
+    fi
+    # A failure for any other reason does not count as detecting this one.
+    if ! grep -Fq 'one vote moved the clock' "$work/ready.log"; then
+        cat "$work/ready.log"
+        echo 'READY-CONTROL: failed for the wrong reason' >&2; exit 1
+    fi
+    echo 'Clock control caught the one-vote advance. This is NOT a proof.'
+}
+
 case ${1:-} in
     agda|ir)
         fetch trope hyperpolymath/trope-checker 9b24c4178727c321f7d3c52c8a021a02c0571f58 \
@@ -207,6 +250,7 @@ case ${1:-} in
         fi
         ;;
     leak-control) leak_control ;;
+    ready-control) ready_control ;;
     enaction) observer ;;
     preview|chain)
         fetch ums catachresis-colloquium/Universal-Modding-Studio 138bd7b1fb8127939709d06b4d0bb1532dd0eff4 \
@@ -233,5 +277,5 @@ case ${1:-} in
         bash "$work/mathesis/scripts/check-proofs.sh" coq
         bash "$work/mathesis/scripts/check-proofs.sh" lean4
         ;;
-    *) echo "usage: $0 agda | ir | enaction | preview | chain | leak-control | mirrors | mathesis-patch" >&2; exit 2 ;;
+    *) echo "usage: $0 agda | ir | enaction | preview | chain | leak-control | ready-control | mirrors | mathesis-patch" >&2; exit 2 ;;
 esac

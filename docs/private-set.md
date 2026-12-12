@@ -255,9 +255,12 @@ The failure mode this row guards against is the obvious one: making `ready`
 advance the phase on one vote. Then my page changes when you are ready, before
 the clock does, and I have observed your private state. `kernel::advance`'s
 mutant in `verification/creusot/check.sh` is exactly this, and the Creusot gate
-refuses it. It is **not** covered by `leak-control`, which mutates only the
-cursor, and an attempt to add a shell control for it was withdrawn (§9.1). The
-coverage of this row is solver-only; the shell side is open.
+refuses it. `leak-control` mutates only the cursor, so this row had no shell
+control; `verification/check.sh ready-control` now applies the same mutant and
+requires `tests/console.rs`'s
+`one_ready_vote_does_not_move_the_clock_or_the_other_seat` to fail on the clock
+assertion. Solver evidence about the goal, shell evidence about the bytes, and
+neither is a proof.
 
 == 6. The audit result that matters
 
@@ -314,16 +317,14 @@ Nothing in R1–R5 has to change. Two things are added by doing the enumeration:
 The enumeration makes §8.2 of the release rule cheaper: there is now a list to
 mutate, one row at a time. Cheapest first:
 
-1. **`ready` two-vote** — _attempted, withdrawn_. A console test and a
-   `check.sh ready-control` were written, wired into CI, and failed to go green
-   across four runs. Rust was never available here, so the only feedback was a
-   red job whose log this environment cannot retrieve; the failure could not be
-   told apart from a compile error, and `main` carried it for hours. Both were
-   reverted. **The gap is still open, and it is named**: the prover refuses the
-   one-vote mutant, no shell control tests it. Restoring it needs someone with a
-   Rust toolchain. The semantics to preserve: resigning after an advance clears
-   both flags, so one vote moves the clock, and `d ready` then `d` must still
-   print `Morning`.
+1. **`ready` two-vote** — _written; awaiting its first green run_. A console
+   test and `check.sh ready-control` close the gap above. Three earlier attempts
+   failed for undiagnosable reasons because the `ward` job bundled seven commands
+   into one step and its log was unreachable from a pull request; the step is now
+   split one-command-per-step, so the job graph names the culprit. The semantics
+   the control relies on: resigning after an advance clears both `ready` flags,
+   so one vote moves the clock, and `d ready` then `d` must still print
+   `Morning`.
 2. **The journal-length row.** Write a test that fails if any page field is a
    function of `journal.len()` other than `accepted`.
 3. **Timing.** Either measure it and record the number, or state that reconnect
