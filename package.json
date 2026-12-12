@@ -4,13 +4,8 @@
   "description": "Post-apocalyptic bunker management sim — Sheltered x ONI x BoomTown, NDW terminal aesthetic.",
   "private": true,
   "scripts": {
-<<<<<<< Updated upstream
     "test": "node tools/smoke.js 9600 && node tools/dom_test.js && node tools/iso_test.js",
     "serve": "python3 -m http.server 8000 --bind 0.0.0.0"
-=======
-    "test": "node tools/smoke.js 9600 && node tools/dom_test.js",
-    "serve": "python3 -m http.server 8000 --bind 127.0.0.1 --directory sektor4"
->>>>>>> Stashed changes
   },
   "devDependencies": {
     "jsdom": "^24.0.0"
