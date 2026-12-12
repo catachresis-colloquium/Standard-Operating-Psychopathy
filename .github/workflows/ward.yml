@@ -61,7 +61,7 @@ jobs:
         run: |
           rustup toolchain install 1.95.0 --profile minimal
           rustup override set 1.95.0
-          python -m pip install 'jsonschema==4.25.1'
+          python -m pip install --only-binary=:all: 'jsonschema==4.25.1'
           verification/check.sh chain
 
   agda:
@@ -81,7 +81,7 @@ jobs:
           rev=a6fc20c27ae953149b53a8997ba4a1c8b17d628a
           path=$(python -c 'import pathlib,agda; print(pathlib.Path(agda.__file__).parent / "data")')
           mkdir -p "$path"
-          curl -fsSL "https://codeload.github.com/agda/agda/tar.gz/$rev" -o "$RUNNER_TEMP/agda.tar.gz"
+          curl --proto '=https' --proto-redir '=https' -fsSL "https://codeload.github.com/agda/agda/tar.gz/$rev" -o "$RUNNER_TEMP/agda.tar.gz"
           echo "036bcca0ebf6cb2ceb17be58240f7634b99b7e9cd81521be56b2f3e9926d33d5  $RUNNER_TEMP/agda.tar.gz" | sha256sum -c -
           tar xzf "$RUNNER_TEMP/agda.tar.gz" --strip-components=3 -C "$path" "agda-$rev/src/data/lib/prim"
       - name: Ordinary gate, experimental profiles, pantry and negative controls
@@ -89,9 +89,8 @@ jobs:
           verification/check.sh agda
           verification/check.sh mathesis-patch > "$RUNNER_TEMP/same-world.patch"
 
-  # An optional native rehearsal, not an upstream proof-policy receipt.
+  # Native audit in a scratch checkout, not a Mathesis policy receipt.
   mirrors:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -102,7 +101,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends coq zstd
-          curl -fsSL https://github.com/leanprover/lean4/releases/download/v4.29.0/lean-4.29.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          curl --proto '=https' --proto-redir '=https' -fsSL https://github.com/leanprover/lean4/releases/download/v4.29.0/lean-4.29.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
           echo "089f7e513ed3e9436d191f4986330c0b53809c86b5997f5eb7f25550c374fa48  $RUNNER_TEMP/lean.tar.zst" | sha256sum -c -
           tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
           export PATH="$RUNNER_TEMP/lean-4.29.0-linux/bin:$PATH"
@@ -129,7 +128,7 @@ jobs:
           opam --cli=2.1 var --global in-creusot-ci=true
           cd "$RUNNER_TEMP"
           rev=fd4d85b2c237ef93147e99f6a0c04acfc89a6a17
-          curl -fsSL "https://codeload.github.com/creusot-rs/creusot/tar.gz/$rev" -o creusot.tar.gz
+          curl --proto '=https' --proto-redir '=https' -fsSL "https://codeload.github.com/creusot-rs/creusot/tar.gz/$rev" -o creusot.tar.gz
           echo 'bc57486e87231e87daec0b0f450487c10ce23ee688a421b4951303e7af27c54e  creusot.tar.gz' | sha256sum -c -
           tar xzf creusot.tar.gz
           cd "creusot-$rev"

@@ -13,7 +13,7 @@ fetch() {
         file=$SOP_ARCHIVES/$name.tar.gz
     else
         file=$work/$name.tar.gz
-        curl -fsSL --max-time 120 "https://codeload.github.com/$repo/tar.gz/$rev" -o "$file"
+        curl --proto '=https' --proto-redir '=https' -fsSL --max-time 120 "https://codeload.github.com/$repo/tar.gz/$rev" -o "$file"
     fi
     printf '%s  %s\n' "$digest" "$file" | sha256sum -c - >&2
     mkdir "$work/$name"
@@ -173,7 +173,7 @@ case ${1:-} in
             models
         else
             cargo build --manifest-path "$work/trope/src/rust/Cargo.toml" --target-dir "$work/bin" --locked --offline
-            python3 "$here/pantry/check_ir.py" "$work/bin/debug/tropecheck-rs"
+            (cd "$work/bin/debug" && python3 "$here/pantry/check_ir.py")
         fi
         ;;
     leak-control) leak_control ;;

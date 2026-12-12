@@ -3,7 +3,6 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 
 
@@ -11,7 +10,8 @@ def expect(name, doc, code, verdict):
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / 'note.json'
         path.write_text(json.dumps(doc), encoding='utf-8')
-        result = subprocess.run([sys.argv[1], path], capture_output=True, text=True, timeout=10)
+        # check.sh selects the private build directory, never a command from the fixture.
+        result = subprocess.run(['./tropecheck-rs', path], capture_output=True, text=True, timeout=10)
     actual = result.stdout.strip()
     if result.returncode != code or actual != verdict:
         raise SystemExit(f'{name}: unexpected verdict {result.returncode}: {actual} {result.stderr}')

@@ -22,13 +22,13 @@ The following are **separate** checks. [check.sh](check.sh) stages fresh sources
 | --- | --- | --- |
 | `agda` | Agda 2.7.0.1 with matching primitives; no registered libraries needed | Ordinary gate 12/12 including two candidates; separate experimental modules and all six pantry modules checked; four intentional failures observed. Not the pinned Guix run. |
 | `mathesis-patch > /tmp/same-world.patch` | Git | `git apply --check` against the exact upstream proposal. Five files, proposal directory only. |
-| `mirrors` | Native `coqc`, `coqchk` and `lean` on `PATH` | **Pending** native audits. Runs Mathesis’s unmodified scripts in scratch. |
+| `mirrors` | Native `coqc`, `coqchk` and `lean` on `PATH` | No local native toolchains; CI runs Mathesis’s unmodified scripts in scratch. |
 | `ir` | Rust and Python 3 | Actual `tropecheck-rs` produced the four expected verdicts below. |
 | `enaction` | Rust | Real `enaction-trace` × `sop-ward` paired test passed. Isolated build, not a game dependency. |
 | `preview` | Rust, Python 3.11 and `jsonschema==4.25.1` | Four deterministic author runs and malformed-request controls. No validator claim. |
 | `chain` | As above, plus the two external CLIs or Cargo registry access for their locked builds | All four openings passed real replay, validation, explanation and refusal checks using locally built CLIs. See build distinction below. |
 
-[CI configuration](../.github/workflows/ward.yml) includes the exact Agda setup, Rust and BEAM versions. `mirrors` is a manual rehearsal, not a substitute for upstream gates. Opt in to the separate Creusot bootstrap with `run_contracts` on manual dispatch. The Agda library runs can report `UnsupportedIndexedMatch` in pinned dependencies; the tests require the checker’s success, not the absence of dependency warnings.
+[CI configuration](../.github/workflows/ward.yml) includes the exact Agda setup, Rust and BEAM versions. `mirrors` is a native CI rehearsal, not a substitute for upstream gates. Opt in to the separate Creusot bootstrap with `run_contracts` on manual dispatch. The Agda library runs can report `UnsupportedIndexedMatch` in pinned dependencies; the tests require the checker’s success, not the absence of dependency warnings.
 
 ## Proof ladder
 
