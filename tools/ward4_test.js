@@ -51,7 +51,7 @@ for (const f of ['config.js', 'world.js']) {
 }
 
 const page = fs.readFileSync(path.join(root, 'tools/ward4.html'), 'utf8');
-const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+const scripts = [...page.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
 if (scripts.length !== 1) throw new Error(`expected one inline script, found ${scripts.length}`);
 
 runScript(window, scripts[0], 'ward4.html');

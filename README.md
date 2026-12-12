@@ -66,12 +66,16 @@ cargo run --locked --offline -- --demo --drawer     # an unreliable recollection
 With Python 3 installed, start the local web server from the repository root.
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1 --directory sektor4
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-If you have npm, `npm run serve` runs the same server. Open
-[http://127.0.0.1:8000/](http://127.0.0.1:8000/) in your browser and click
-**Schicht beginnen** to start your shift.
+If you have npm, `npm run serve` starts the same server. It serves the repository
+root, so the game is at [http://127.0.0.1:8000/sektor4/](http://127.0.0.1:8000/sektor4/)
+and the `/tools/` views below are reachable on the same port. Open the game address
+in your browser and click **Schicht beginnen** to start your shift.
+
+The server is bound to `127.0.0.1` on purpose: serving the repository root also
+publishes `.git/` and `node_modules/`. Do not widen the bind unless you mean to.
 
 Press `Space` to pause. Press `X` and click dirt to mark it for excavation,
 or press `V` to switch to the wiring view. Stop the server with `Ctrl+C` in
@@ -115,11 +119,20 @@ a Bevy client, or a seven-day campaign.
 
 ## Sektor 4 — browser prototype
 
-The browser build lives in [`sektor4/`](sektor4/). [Launch instructions](#play-sektor-4)
-For a blocky isometric view of the same grid — the "show me where things are"
-view, with no game loop attached — open `/tools/iso.html`, or run
-`node tools/iso_preview.js` for a single file that opens from disk. See
-[rendering](docs/rendering.md) for what it is and, more importantly, what a
+The browser build lives in [`sektor4/`](sektor4/). [Launch instructions](#play-sektor-4).
+With npm, `npm run serve` serves the repository root, so the game is at
+`http://127.0.0.1:8000/sektor4/` and both views below are on the same port.
+
+Two views of the grid, neither of which touches the rules:
+
+- `/tools/iso.html` — a blocky isometric plan of the Sektor 4 grid. `node
+  tools/iso_preview.js` writes a single file that opens from disk.
+- `/tools/ward4.html` — the graphical ceiling as it stands: Ward 4 inside, the
+  street outside and Sektor 4 on one lattice, with lighting, fog, weather and a
+  seat switcher. `1` `2` `3` change space, `S` cycles patient/staff/author,
+  drag to pan. It reads no session and no journal.
+
+See [rendering](docs/rendering.md) for what both pages are, and what a real
 ward renderer would still have to solve.
 
 A post-apocalyptic bunker-management sim in the spirit of **Sheltered × Oxygen
