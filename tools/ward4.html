@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>St Gabriel’s — graphical ceiling demo</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; background: #05060a; color: #cfd6e6;
+    font: 12px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    -webkit-font-smoothing: antialiased;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  .hud { position: fixed; pointer-events: none; text-shadow: 0 1px 0 #000, 0 0 8px #000; }
+  #where { top: 16px; left: 18px; }
+  #where b { font: 700 15px/1.2 "Arial Black", Impact, sans-serif; letter-spacing: .16em;
+             color: #ffe9b8; text-transform: uppercase; }
+  #where span { color: #7f8aa3; letter-spacing: .12em; }
+  #seat { top: 16px; right: 18px; text-align: right; }
+  #seat b { color: #ffcf6a; letter-spacing: .1em; }
+  #seat .warn { color: #ff5d6a; }
+  #keys { bottom: 14px; left: 18px; color: #6d7689; }
+  #keys kbd { color: #c8d2e6; border: 1px solid #2a3142; border-bottom-width: 2px;
+              border-radius: 3px; padding: 0 4px; font: inherit; }
+  #know { bottom: 14px; right: 18px; max-width: 300px; text-align: right; color: #98a2b8; }
+  #know b { color: #ffcf6a; font-weight: 500; }
+  #note { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px;
+          color: #4d5566; font-size: 11px; letter-spacing: .08em; }
+</style>
+
+<canvas id="c"></canvas>
+<div class="hud" id="where"><b id="place">Ward 4</b><br><span id="sub">Morning · the trolley has not come</span></div>
+<div class="hud" id="seat"><b id="seatname">PATIENT</b><br><span id="seathint">fog is what you have not seen</span></div>
+<div class="hud" id="keys">
+  <kbd>1</kbd> ward inside · <kbd>2</kbd> the outside · <kbd>3</kbd> Sektor 4 ·
+  <kbd>S</kbd> seat · drag to pan · wheel to zoom
+</div>
+<div class="hud" id="know"></div>
+<div id="note">a rendering ceiling demo — no game loop, no session, no rules</div>
+
+<script src="../sektor4/config.js"></script>
+<script src="../sektor4/world.js"></script>
+<script>
+/* ===========================================================================
+   GRAPHICAL CEILING DEMO — what can be drawn now, with no engine.
+
+   Everything here is canvas 2D and plain objects. What it demonstrates:
+     · one lattice, three spaces: a ward interior, the street outside, the
+       old bunker (built from the real SOP.World data)
+     · height, painter-order occlusion, sliding doors, walkers
+     · dynamic light: lamps, hand torches, a street lamp, a lit window
+     · fog by distance, so "you have not seen that" is a picture, not a note
+     · three seats over one scene: patient (fogged), staff (lit), author
+     · day tint from the internal clock, rain, dust, screen shake
+
+   What it is NOT: a ward client. It reads no Session and no journal. The
+   ward interior is hand-authored furniture, not the Rust rules. The private
+   panel at bottom right is a mock, to show *where* a real one would sit.
+   =========================================================================== */
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+/* ---------- tiny 3×5 font, same one as tools/iso.html ------------------- */
+const G = {A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',
+E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',
+J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'101111111111101',
+O:'010101101101010',P:'110101110100100',Q:'010101101111011',R:'110101110101101',S:'011100010001110',
+T:'111010010010010',U:'101101101101111',V:'101101101010010',W:'101101111111101',X:'101101010101101',
+Y:'101101010010010',Z:'111001010100111','0':'111101101101111','1':'010110010010111','2':'110001010100111',
+'3':'110001010001110','4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010',
+'8':'111101111101111','9':'111101111001110',' ':'000000000000000','.':'000000000000010',
+'·':'000000010000000','-':'000000111000000','?':'110001010000010','/':'001001010100100'};
+
+function text(str, x, y, s, col, alpha = 1) {
+  ctx.globalAlpha = alpha; ctx.fillStyle = col;
+  let cx = x;
+  for (const ch of String(str).toUpperCase()) {
+    const g = G[ch] || G['?'];
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++)
+      if (g[r * 3 + c] === '1') ctx.fillRect(cx + c * s, y + r * s, s, s);
+    cx += 4 * s;
+  }
+  ctx.globalAlpha = 1;
+}
+const textW = (str, s) => String(str).length * 4 * s - s;
+
+/* ---------- spaces ------------------------------------------------------- */
+/* A cell: { h, top, left, right, glow?, solid?, door? }
+   Heights are in "wall units": 0 = floor. 2.2 = a full wall. */
+
+function cell(o) { return Object.assign({ h: 0, glow: null, solid: false, door: null }, o); }
+
+/** St Gabriel's, Ward 4 — 20×11, two rooms, a hatch, a corridor. */
+function wardInterior() {
+  const W = 20, H = 11, g = [];
+  const FLOOR = cell({ top: '#2a2f3a', left: '#161a22', right: '#1e222c' });
+  const WALL  = cell({ h: 2.2, top: '#4a4453', left: '#211f28', right: '#2c2a35', solid: true });
+  const BRICK = cell({ h: 2.2, top: '#3d332f', left: '#1b1614', right: '#261f1c', solid: true });
+
+  for (let y = 0; y < H; y++) {
+    const row = [];
+    for (let x = 0; x < W; x++) {
+      const border = x === 0 || y === 0 || x === W - 1 || y === H - 1;
+      row.push(border ? Object.assign({}, BRICK) : Object.assign({}, FLOOR));
+    }
+    g.push(row);
+  }
+
+  // interior walls: dayroom (left), kitchen (right), a hatch between them
+  for (let y = 1; y < H - 1; y++) {
+    g[y][9] = Object.assign({}, WALL);
+  }
+  // serving hatch: open, with a counter you can see over
+  g[5][9] = cell({ h: 0.9, top: '#5b4a2e', left: '#241c10', right: '#312614' });
+  // dayroom door to corridor (closed at night)
+  g[8][9] = cell({ h: 1.0, top: '#4a4453', left: '#211f28', right: '#2c2a35', solid: true,
+                   door: { open: 1.0, axis: 'y' } });
+
+  // heirlooms of an NHS building: a radiator, a noticeboard, a trolley
+  g[2][3] = cell({ h: 0.55, top: '#6e6a5e', left: '#2e2c26', right: '#3a382f' });   // radiator
+  g[1][13] = cell({ h: 1.4, top: '#3a2f1e', left: '#1a150c', right: '#241d10',
+                    glow: { col: '#ffb867', i: 0.16, r: 3.2 } });                   // cork board
+  g[4][15] = cell({ h: 0.7, top: '#8c8f96', left: '#33363c', right: '#41444b' });   // tea trolley
+  g[7][4] = cell({ h: 0.5, top: '#2f4a3a', left: '#131f18', right: '#1a2820' });    // a chair
+
+  // lamps: two ceiling fluorescents. These are the *staff* view's light.
+  g[3][5]  = cell({ h: 2.0, top: '#d8e6ff', left: '#5f708c', right: '#7b8ba6',
+                    glow: { col: '#cfe0ff', i: 1.15, r: 6.0 } });
+  g[3][14] = cell({ h: 2.0, top: '#d8e6ff', left: '#5f708c', right: '#7b8ba6',
+                    glow: { col: '#cfe0ff', i: 1.15, r: 6.0 } });
+
+  return { w: W, h: H, grid: g, name: 'Ward 4', sub: 'Morning · the trolley has not come',
+           phase: 0, weather: 'none', subject: { x: 6.5, y: 6.6, dir: 0, carry: null } };
+}
+
+/** The street outside St Gabriel's — 18×10, one building, one lamp, rain. */
+function exterior() {
+  const W = 18, H = 10, g = [];
+  const SLAB  = cell({ top: '#232833', left: '#12151c', right: '#191d25' });
+  const ROAD  = cell({ top: '#191c22', left: '#0d0f13', right: '#12141a' });
+  const FACE  = cell({ h: 2.6, top: '#463a36', left: '#1d1715', right: '#2a211d', solid: true });
+  const ROOF  = cell({ h: 3.4, top: '#2a2523', left: '#161312', right: '#1e1a18', solid: true });
+
+  for (let y = 0; y < H; y++) {
+    const row = [];
+    for (let x = 0; x < W; x++) row.push(Object.assign({}, SLAB));
+    g.push(row);
+  }
+  for (let x = 0; x < W; x++) for (let y = 7; y < H; y++) g[y][x] = Object.assign({}, ROAD);
+
+  // the ward block: a long face with two lit windows
+  for (let x = 2; x <= 13; x++) {
+    for (let y = 1; y <= 5; y++) {
+      const isWindow = (y === 2 || y === 4) && (x === 4 || x === 5 || x === 9 || x === 10);
+      g[y][x] = Object.assign({}, isWindow
+        ? cell({ h: 2.6, top: '#ffcf8a', left: '#a8792f', right: '#c08d3a',
+                 glow: { col: '#ffcf8a', i: 1.5, r: 4.2 } })
+        : (y === 1 ? ROOF : FACE));
+    }
+  }
+  // entrance canopy and a door
+  g[5][7] = cell({ h: 1.1, top: '#5a5f6b', left: '#23262c', right: '#31353d' });
+  g[5][8] = cell({ h: 1.8, top: '#2b3a4a', left: '#141c24', right: '#1c2733',
+                   glow: { col: '#9fd8ff', i: 0.5, r: 2.2 } });
+  // street lamp: the only light out here
+  g[8][15] = cell({ h: 2.9, top: '#ffe0a8', left: '#6b5426', right: '#8a6c30',
+                    glow: { col: '#ffd79a', i: 1.7, r: 5.4 } });
+
+  return { w: W, h: H, grid: g, name: 'St Gabriel’s', sub: 'Night · rain on the canopy',
+           phase: 2, weather: 'rain', subject: { x: 9.5, y: 7.4, dir: 3, carry: 'a torch' } };
+}
+
+/** Sektor 4, the old bunker — built from the real SOP.World, not invented. */
+function bunker() {
+  const w = SOP.World.tiles, W = SOP.World.W, H = SOP.World.H, g = [];
+  const D = { bedrock: ['#1b1b1b', '#0e0e0e', '#141414'], dirt: ['#3a2a10', '#241a08', '#2d2009'],
+              empty: ['#161a20', '#0b0d10', '#101318'], wall: ['#4a3a18', '#2e240e', '#3a2c12'] };
+  for (let y = 0; y < H; y++) {
+    const row = [];
+    for (let x = 0; x < W; x++) {
+      const t = w[y][x], c = D[t.gas > 20 ? 'dirt' : (t.t === 'wall' ? 'wall' : t.t)];
+      const solid = t.t !== 'empty';
+      row.push(cell({ h: solid ? 2.0 : 0, top: c[0], left: c[1], right: c[2], solid }));
+    }
+    g.push(row);
+  }
+  for (const d of SOP.World.devices) {
+    const lit = d.powered || SOP.OBJ[d.kind].watts < 0;
+    g[d.y][d.x] = cell({ h: 0.8, top: lit ? '#ffb000' : '#4a3814',
+      left: lit ? '#7a5200' : '#2c210c', right: lit ? '#5c3d00' : '#3a2c10',
+      glow: d.kind === 'lamp' ? { col: '#ffcf8a', i: 1.3, r: 4.6 } : null });
+  }
+  return { w: W, h: H, grid: g, name: 'Sektor 4', sub: 'Schicht · the outside is above',
+           phase: 1, weather: 'dust', subject: { x: 8.2, y: 9.6, dir: 2, carry: null } };
+}
+
+/* ---------- view state --------------------------------------------------- */
+// The bunker space is built from the real world data, so generate it first.
+SOP.World.generate();
+const SPACES = [wardInterior(), exterior(), bunker()];
+let space = 0, seat = 0;                 // 0 patient · 1 staff · 2 author
+const SEATS = [
+  { name: 'PATIENT', hint: 'fog is what you have not seen' },
+  { name: 'STAFF',   hint: 'the ward as the building sees it' },
+  { name: 'AUTHOR',  hint: 'everything, including what must not ship' },
+];
+let panX = 0, panY = 0, zoom = 1;
+const Z = () => 22 * zoom, ZH = () => 11 * zoom, LIFT = (u) => u * 15 * zoom;
+
+const iso = (s, x, y) => ({ px: (x - y) * Z(), py: (x + y) * ZH() });
+
+/* ---------- lighting ----------------------------------------------------- */
+/** Brightness at a cell, for the current seat. Fog is the absence of it. */
+function lightAt(s, x, y) {
+  const w = SPACES[space];
+  let b = seat === 0 ? 0.20 : seat === 1 ? 0.40 : 0.46;
+  if (w.phase === 2) b *= 0.55;
+
+  for (let yy = 0; yy < w.h; yy++) for (let xx = 0; xx < w.w; xx++) {
+    const gl = w.grid[yy][xx].glow;
+    if (!gl) continue;
+    const d2 = (xx - x) ** 2 + (yy - y) ** 2;
+    if (d2 > gl.r * gl.r) continue;
+    // a patient only benefits from lights that are in the room with them
+    if (seat === 0 && space === 0 && Math.abs(yy - w.subject.y) > 6) continue;
+    b += gl.i * (1 - Math.sqrt(d2) / gl.r) ** 1.6;
+  }
+
+  // the torch the patient is carrying
+  if (seat === 0) {
+    const d = Math.hypot(w.subject.x - x, w.subject.y - y);
+    b += 0.85 * Math.max(0, 1 - d / 4.6) ** 1.5;
+  }
+  return b;
+}
+
+const shade = (hex, k) => {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v) => Math.max(0, Math.min(255, Math.round(v * k)));
+  return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`;
+};
+
+/* ---------- drawing ------------------------------------------------------ */
+let camera = { x: 0, y: 0 };
+
+function drawPrism(px, py, z, hpx, top, left, right, outline) {
+  const zTop = Z(), zH = ZH();
+  const t = [[px, py - hpx], [px + zTop, py + zH - hpx], [px, py + 2 * zH - hpx], [px - zTop, py + zH - hpx]];
+  const l = [[px - zTop, py + zH - hpx], [px, py + 2 * zH - hpx], [px, py + 2 * zH], [px - zTop, py + zH]];
+  const r = [[px, py + 2 * zH - hpx], [px + zTop, py + zH - hpx], [px + zTop, py + zH], [px, py + 2 * zH]];
+  const poly = (pts, fill) => {
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  };
+  poly(l, left); poly(r, right); poly(t, top);
+  if (outline) { ctx.strokeStyle = outline; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.moveTo(px - zTop, py + zH); ctx.lineTo(px, py + 2 * zH); ctx.lineTo(px + zTop, py + zH); ctx.stroke(); }
+}
+
+/** A blocky person: a torso, a head, two legs that alternate. */
+function drawSubject(px, py, sub, bright, t) {
+  const s = zoom, bob = Math.sin(t * 6 + (sub.seed || 0)) * 1.2 * s;
+  const bodyH = 15 * s, legH = 7 * s, headR = 4 * s;
+  const warm = `rgb(${Math.round(120 * bright)},${Math.round(104 * bright)},${Math.round(84 * bright)})`;
+  const dark = `rgb(${Math.round(58 * bright)},${Math.round(52 * bright)},${Math.round(44 * bright)})`;
+  const skin = `rgb(${Math.round(150 * bright)},${Math.round(116 * bright)},${Math.round(96 * bright)})`;
+
+  const baseY = py + ZH() * 1.1 - bob;
+  // shadow
+  ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(px, baseY + 1, 8 * s, 3.4 * s, 0, 0, 7); ctx.fill(); ctx.restore();
+  // legs
+  const swing = Math.sin(t * 6 + (sub.seed || 0)) * 2.2 * s;
+  ctx.fillStyle = dark;
+  ctx.fillRect(px - 3.2 * s + swing * 0.3, baseY - legH, 2.6 * s, legH);
+  ctx.fillRect(px + 0.7 * s - swing * 0.3, baseY - legH, 2.6 * s, legH);
+  // torso
+  ctx.fillStyle = warm;
+  ctx.fillRect(px - 4.2 * s, baseY - legH - bodyH, 8.4 * s, bodyH);
+  // head
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.arc(px, baseY - legH - bodyH - headR * 0.8, headR, 0, 7); ctx.fill();
+  // a carried thing reads as a small bright block
+  if (sub.carry) {
+    ctx.fillStyle = '#ffd28a';
+    ctx.fillRect(px + 4.6 * s, baseY - legH - bodyH * 0.7, 3.4 * s, 3.4 * s);
+  }
+}
+
+function drawTourchCone(px, py, bright, t) {
+  if (seat !== 0) return;
+  const s = zoom;
+  const r = 5.2 * Z();
+  const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+  g.addColorStop(0, 'rgba(255,226,170,0.16)');
+  g.addColorStop(0.55, 'rgba(255,214,150,0.07)');
+  g.addColorStop(1, 'rgba(255,214,150,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
+}
+
+function drawWeather(w, t) {
+  if (w.weather === 'rain') {
+    ctx.strokeStyle = 'rgba(150,180,220,0.28)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 130; i++) {
+      const x = ((i * 97 + t * 220) % (cv.width)) ;
+      const y = ((i * 53 + t * 900) % (cv.height * 1.2));
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 2, y + 13); ctx.stroke();
+    }
+    // wet ground: a soft reflection under the street lamp
+    const lamp = { x: 15, y: 8 };
+    const p = iso(w, lamp.x, lamp.y);
+    const g = ctx.createRadialGradient(p.px, p.py + ZH() * 1.6, 0, p.px, p.py + ZH() * 1.6, Z() * 3);
+    g.addColorStop(0, 'rgba(255,215,154,0.20)'); g.addColorStop(1, 'rgba(255,215,154,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(p.px, p.py + ZH() * 1.6, Z() * 3, ZH() * 2.4, 0, 0, 7); ctx.fill();
+  }
+  if (w.weather === 'dust') {
+    for (let i = 0; i < 60; i++) {
+      const x = ((i * 71 + t * 30) % cv.width), y = ((i * 37 + t * 12) % cv.height);
+      ctx.fillStyle = `rgba(255,190,110,${0.05 + 0.05 * Math.sin(t + i)})`;
+      ctx.fillRect(x, y, 1.5, 1.5);
+    }
+  }
+}
+
+function draw(t) {
+  const w = SPACES[space];
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  if (cv.width !== innerWidth * dpr || cv.height !== innerHeight * dpr) {
+    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+
+  // background: a vertical wash that sells depth before any geometry
+  const bg = ctx.createLinearGradient(0, 0, 0, innerHeight);
+  bg.addColorStop(0, w.phase === 2 ? '#080a12' : '#0b0d14');
+  bg.addColorStop(1, '#05060a');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, innerWidth, innerHeight);
+
+  camera.x = innerWidth / 2 + panX;
+  camera.y = 60 + panY;
+
+  const order = [];
+  for (let y = 0; y < w.h; y++) for (let x = 0; x < w.w; x++) order.push([x, y]);
+  order.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
+
+  const subTile = { x: Math.round(w.subject.x), y: Math.round(w.subject.y) };
+
+  for (const [x, y] of order) {
+    const c = w.grid[y][x];
+    const p = iso(w, x, y);
+    const px = p.px + camera.x, py = p.py + camera.y;
+    const b = Math.max(0, Math.min(2.2, lightAt(w, x, y)));
+    const fog = seat === 0 ? Math.max(0, 1 - b * 0.9) : 0;
+
+    let hpx = LIFT(c.h);
+    if (c.door) hpx = LIFT(c.h * c.door.open);
+
+    drawPrism(px, py, 0, hpx,
+      shade(c.top, 0.35 + b * 0.55), shade(c.left, 0.30 + b * 0.5), shade(c.right, 0.33 + b * 0.52),
+      c.h > 0 ? 'rgba(0,0,0,0.35)' : 'rgba(120,140,180,0.05)');
+
+    // fog over anything far from a light the seat can use
+    if (fog > 0.02) {
+      ctx.globalAlpha = Math.min(0.88, fog);
+      ctx.fillStyle = '#05060a';
+      ctx.beginPath(); ctx.moveTo(px, py - hpx); ctx.lineTo(px + Z(), py + ZH() - hpx);
+      ctx.lineTo(px, py + 2 * ZH() - hpx); ctx.lineTo(px - Z(), py + ZH() - hpx);
+      ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // the subject stands on their own tile, drawn in painter order
+    if (x === subTile.x && y === subTile.y) {
+      if (seat !== 0 || space !== 0 || b > 0.25) {
+        drawSubject(px, py, { ...w.subject, seed: 1 }, Math.max(0.5, Math.min(1.4, b)), t);
+        drawTourchCone(px, py + ZH(), b, t);
+      }
+    }
+
+    // author-only marker: the thing nobody has been told
+    if (seat === 2 && space === 0 && x === 15 && y === 3) {
+      ctx.fillStyle = '#ff5d6a'; ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.arc(px, py + ZH() - hpx - 4, 3.5 * zoom, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  drawWeather(w, t);
+
+  // an overall tint for the time of day
+  const tint = w.phase === 0 ? 'rgba(255,196,120,0.045)'
+             : w.phase === 1 ? 'rgba(200,215,255,0.03)'
+             : 'rgba(60,90,170,0.10)';
+  ctx.fillStyle = tint; ctx.fillRect(0, 0, innerWidth, innerHeight);
+
+  // vignette
+  const v = ctx.createRadialGradient(innerWidth / 2, innerHeight / 2, innerHeight * 0.35,
+                                     innerWidth / 2, innerHeight / 2, innerHeight * 0.95);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.65)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, innerWidth, innerHeight);
+
+  // labels, only for the seat allowed to read them
+  if (seat >= 1) {
+    const marks = space === 0
+      ? [[3, 2, 'RADIATOR'], [13, 1, 'BOARD'], [15, 4, 'TROLLEY']]
+      : space === 1 ? [[15, 8, 'LAMP'], [8, 5, 'ENTRANCE']]
+      : [[5, 7, 'DYNAMO']];
+    for (const [x, y, label] of marks) {
+      const p = iso(w, x, y);
+      text(label, p.px + camera.x - textW(label, 1) / 2, p.py + camera.y - LIFT(2.2) - 12, 1,
+           'rgba(190,205,230,0.5)');
+    }
+  }
+
+  requestAnimationFrame(draw);
+}
+
+/* ---------- HUD ---------------------------------------------------------- */
+function refreshHud() {
+  const w = SPACES[space];
+  document.getElementById('place').textContent = w.name;
+  document.getElementById('sub').textContent = w.sub;
+  const s = SEATS[seat];
+  document.getElementById('seatname').textContent = s.name;
+  document.getElementById('seathint').textContent = s.hint;
+  document.getElementById('seatname').className = seat === 2 ? 'warn' : '';
+
+  const know = document.getElementById('know');
+  const panel = (rows) => setPanel(know, rows);
+
+  if (seat === 0 && space === 0) {
+    panel([{ b: true, text: 'What you know' },
+      { text: 'the trolley has not come' },
+      { text: 'Jean is by the radiator' },
+      { text: 'there is a key somewhere' },
+      { text: 'right: a real panel reads a page, never a session', cls: 'muted' }]);
+  } else if (seat === 1 && space === 0) {
+    panel([{ b: true, text: 'Staff view' },
+      { text: 'all lamps known' },
+      { text: 'both rooms visible' },
+      { text: 'this is already more than a patient may see', cls: 'muted' }]);
+  } else if (seat === 2) {
+    panel([{ b: true, text: 'Author view' },
+      { text: 'the key is in the cutlery drawer' },
+      { text: 'Dennis believes the tin' },
+      { text: 'none of this may ship to a seat', cls: 'warn' }]);
+  } else {
+    panel([]);
+  }
+}
+
+/** Build the side panel from plain text nodes.
+    Deliberately not innerHTML: every string here is a constant, but a sink
+    that cannot take markup is worth more than one that currently is not
+    given any. */
+function setPanel(el, rows) {
+  el.replaceChildren();
+  for (const row of rows) {
+    const line = document.createElement('span');
+    if (row.cls) line.className = row.cls;
+    if (row.b) {
+      const strong = document.createElement('b');
+      strong.textContent = row.text;
+      line.appendChild(strong);
+    } else {
+      line.textContent = row.text;
+    }
+    el.appendChild(line);
+    el.appendChild(document.createElement('br'));
+  }
+}
+
+addEventListener('keydown', (e) => {
+  if (e.key === '1') space = 0;
+  else if (e.key === '2') space = 1;
+  else if (e.key === '3') space = 2;
+  else if (e.key === 's' || e.key === 'S') seat = (seat + 1) % 3;
+  else if (e.key === 'r' || e.key === 'R') { panX = 0; panY = 0; zoom = 1; }
+  else return;
+  if (space === 2 && seat === 0) seat = 1;    // no patient aboard the bunker
+  refreshHud();
+});
+
+let drag = null;
+cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX - panX, y: e.clientY - panY }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', (e) => { if (drag) { panX = e.clientX - drag.x; panY = e.clientY - drag.y; } });
+cv.addEventListener('pointerup', () => { drag = null; });
+cv.addEventListener('wheel', (e) => { e.preventDefault(); zoom = Math.max(0.5, Math.min(2.4, zoom * (e.deltaY < 0 ? 1.08 : 0.93))); }, { passive: false });
+
+refreshHud();
+requestAnimationFrame(draw);
+</script>

@@ -115,16 +115,20 @@ a Bevy client, or a seven-day campaign.
 
 ## Sektor 4 — browser prototype
 
-<<<<<<< Updated upstream
 Run `npm run serve` on your own machine and open `http://127.0.0.1:8000/`.
-For a blocky isometric view of the same grid — the "show me where things are"
-view, with no game loop attached — open `/tools/iso.html`, or run
-`node tools/iso_preview.js` for a single file that opens from disk. See
-[rendering](docs/rendering.md) for what it is and, more importantly, what a
+The browser build lives in [`sektor4/`](sektor4/).
+
+Two views of the grid, neither of which touches the rules:
+
+- `/tools/iso.html` — a blocky isometric plan of the Sektor 4 grid. `node
+  tools/iso_preview.js` writes a single file that opens from disk.
+- `/tools/ward4.html` — the graphical ceiling as it stands: Ward 4 inside, the
+  street outside and Sektor 4 on one lattice, with lighting, fog, weather and a
+  seat switcher. `1` `2` `3` change space, `S` cycles patient/staff/author,
+  drag to pan. It reads no session and no journal.
+
+See [rendering](docs/rendering.md) for what both pages are, and what a real
 ward renderer would still have to solve.
-=======
-The browser build lives in [`sektor4/`](sektor4/). [Launch instructions](#play-sektor-4)
->>>>>>> Stashed changes
 
 A post-apocalyptic bunker-management sim in the spirit of **Sheltered × Oxygen
 Not Included × BoomTown**, skinned as an institutional surveillance terminal in the
