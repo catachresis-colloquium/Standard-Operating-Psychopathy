@@ -32,6 +32,24 @@ To act, enter the resident’s letter followed by one of the actions on their
 page. Try `m walk` and then `m tin` to have Margaret look behind the biscuit
 tin. Enter `quit` to leave the game.
 
+### Play the side-on cutaway
+
+With Rust 1.99.1 and Linux/X11, the optional desktop rehearsal follows Dennis between the dayroom and kitchen. From the repository root, provision the standalone display dependencies once, then launch:
+
+```sh
+cargo fetch --locked --manifest-path crates/sop-cutaway/Cargo.toml
+tools/run-ward-cutaway.sh
+```
+
+Press **W** to walk, **S** to search the biscuit tin when offered, and **T** to take the key after finding it. Escape closes the window and Rust session. The room drawing stays fixed during the search. Dennis’s own memory and available controls change below it. The window uses Bevy App/ECS with a software framebuffer on X11. The local Rust child binds Dennis and sends one released seat frame per request. The console and OTP v1 paths keep their existing interfaces.
+
+To replay the projection and pixel tests:
+
+```sh
+cargo build --locked --offline --bin sop-ward --target-dir target
+cargo test --locked --offline --manifest-path crates/sop-cutaway/Cargo.toml
+```
+
 ### A first morning
 
 ```text

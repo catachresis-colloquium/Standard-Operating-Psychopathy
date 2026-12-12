@@ -3,6 +3,13 @@
 #[cfg(creusot)]
 use creusot_std::prelude::*;
 
+/// The corkboard is directly observable only from the dayroom.
+#[cfg_attr(creusot, ensures(in_dayroom ==> result == Some(occupied)))]
+#[cfg_attr(creusot, ensures(!in_dayroom ==> result == None))]
+pub fn visible_board(in_dayroom: bool, occupied: bool) -> Option<bool> {
+    if in_dayroom { Some(occupied) } else { None }
+}
+
 /// One round, not one ration per person. A failed attempt spends nothing.
 #[cfg_attr(creusot, ensures(match result {
     Some(left) => open && cups && left@ + 1 == rations@,

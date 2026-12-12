@@ -57,7 +57,10 @@ impl Session {
             pocket: self.key == Key::Pocket(seat),
             recall: me.recall,
             last_search: me.search.map(|s| s.finding),
-            board_occupied: (me.room == Room::Dayroom).then_some(self.board.is_some()),
+            board_occupied: crate::kernel::visible_board(
+                me.room == Room::Dayroom,
+                self.board.is_some(),
+            ),
             last_read: me.read.map(|s| s.finding),
             voices: me.heard.map(|h| [h.jean.finding, h.len.finding]),
             len_answer: me.len_answer,

@@ -294,7 +294,46 @@ fn dispatch(
     Ok((Some(receipt), game.view(seat)))
 }
 
+// Local child of the cutaway window. Bind the resident here. The pipe accepts
+// only fixed one-byte intentions and has no seat, view or author query.
+fn cutaway() -> io::Result<()> {
+    use std::io::Read;
+    let mut game = Session::new(Opening::default());
+    let seat = Seat::Dennis;
+    let mut response = None;
+    let mut input = io::stdin().lock();
+    let mut output = io::stdout().lock();
+    loop {
+        let view = game.view(seat);
+        writeln!(output, "{}", frame_json(&view, response))?;
+        output.flush()?;
+        let mut key = [0u8; 1];
+        if input.read(&mut key)? == 0 {
+            return Ok(());
+        }
+        let action = match key[0] {
+            b'w' => Action::Walk,
+            b's' => Action::Look(Spot::Tin),
+            b't' => Action::Take,
+            _ => return Err(io::Error::other("Unknown cutaway control")),
+        };
+        response = Some(
+            match game.submit(Request {
+                seat,
+                number: view.next,
+                action,
+            }) {
+                Ok(Receipt::Applied) => "applied",
+                _ => "rejected",
+            },
+        );
+    }
+}
+
 fn main() -> io::Result<()> {
+    if std::env::args().skip(1).eq(["--cutaway"]) {
+        return cutaway();
+    }
     let mut opening = Opening::default();
     let mut demo = false;
     let mut worker = false;
