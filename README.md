@@ -108,6 +108,7 @@ journal. This is not persistence across a VM restart, network authentication,
 a Bevy client, or a seven-day campaign.
 
 - [Design journal and milestones](docs/design-journal.md) — why the note is allowed to be wrong.
+- [Private session protocol](verification/session/README.md) — Idris 2 contract, shared trace and limits.
 - [Proof map and checks](verification/README.md) — what the maths establishes, and where it stops.
 - [Authoring preview](verification/README.md#authoring-preview) — the same morning through Universal Modding Studio and Enaction.
 - [Other minds: what is and is not claimed](docs/theory-of-mind.md) — the three meanings of *compresence*.
