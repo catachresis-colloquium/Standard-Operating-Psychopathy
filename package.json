@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "serve": "python3 -m http.server 8000 --bind 127.0.0.1",
-    "test": "node tools/smoke.js 9600 && node tools/dom_test.js && node tools/iso_test.js && node tools/ward4_test.js"
+    "test": "node tools/smoke.js 9600 && node tools/dom_test.js && node tools/iso_test.js && node tools/ward4_test.js && node tools/ward_recording_test.js"
   },
   "devDependencies": {
     "jsdom": "^24.0.0"
