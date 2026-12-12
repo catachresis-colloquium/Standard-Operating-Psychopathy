@@ -1,0 +1,11 @@
+{
+  "adapterContract": "ums-enaction-preview/1",
+  "profile": "sop-ward",
+  "profileVersion": "0.1.0",
+  "seed": 0,
+  "model": {
+    "scenario": "no-tea",
+    "key": "tin",
+    "lenChecks": false
+  }
+}

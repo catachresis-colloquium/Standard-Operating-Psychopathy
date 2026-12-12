@@ -1,0 +1,141 @@
+name: St Gabriel's ward
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_contracts:
+        description: Bootstrap Creusot, translate the live kernel and run Why3
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  ward:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust host, console and port
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal --component rustfmt,clippy
+          rustup override set 1.88.0
+          cargo fmt --all --check
+          cargo clippy --locked --offline --all-targets -- -D warnings
+          cargo test --locked --offline
+          cargo build --locked --offline
+          verification/creusot/check.sh --test-only
+          verification/check.sh leak-control
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          otp-version: '27.3.4.21'
+          elixir-version: '1.18.6'
+      - name: Supervise the real Rust worker
+        working-directory: server
+        run: |
+          mix format --check-formatted
+          mix test --warnings-as-errors
+      - name: Pinned trope checker and Enaction observer probe
+        run: |
+          verification/check.sh ir
+          rustfmt --check --edition 2024 verification/enaction/observer.rs
+          verification/check.sh enaction
+
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Real UMS replay and Enaction 2.0 validator
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup override set 1.95.0
+          python -m pip install --only-binary=:all: 'jsonschema==4.25.1'
+          verification/check.sh chain
+
+  agda:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Agda 2.7.0.1 and its matching primitive modules (not Guix)
+        run: |
+          echo 'agda==2.7.0.1 --hash=sha256:361ba14d06cac8cdcd5a703acd8dc52104f8e2dddc9d55f58c6cb5915d076a4d' |
+            python -m pip install --only-binary=:all: --no-deps --require-hashes -r /dev/stdin
+          rev=a6fc20c27ae953149b53a8997ba4a1c8b17d628a
+          path=$(python -c 'import pathlib,agda; print(pathlib.Path(agda.__file__).parent / "data")')
+          mkdir -p "$path"
+          curl --proto '=https' --proto-redir '=https' -fsSL "https://codeload.github.com/agda/agda/tar.gz/$rev" -o "$RUNNER_TEMP/agda.tar.gz"
+          echo "036bcca0ebf6cb2ceb17be58240f7634b99b7e9cd81521be56b2f3e9926d33d5  $RUNNER_TEMP/agda.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/agda.tar.gz" --strip-components=3 -C "$path" "agda-$rev/src/data/lib/prim"
+      - name: Ordinary gate, experimental profiles, pantry and negative controls
+        run: |
+          verification/check.sh agda
+          verification/check.sh mathesis-patch > "$RUNNER_TEMP/same-world.patch"
+
+  # Native audit in a scratch checkout, not a Mathesis policy receipt.
+  mirrors:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scratch Mathesis Rocq and Lean gates
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends coq zstd
+          curl --proto '=https' --proto-redir '=https' -fsSL https://github.com/leanprover/lean4/releases/download/v4.29.0/lean-4.29.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          echo "089f7e513ed3e9436d191f4986330c0b53809c86b5997f5eb7f25550c374fa48  $RUNNER_TEMP/lean.tar.zst" | sha256sum -c -
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/lean-4.29.0-linux/bin:$PATH"
+          coqc --version
+          lean --version
+          verification/check.sh mirrors
+
+  # Heavy opam/prover bootstrap. Never report the test-only job as this run.
+  contracts:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Creusot 0.15.0 with its matching nightly and provers
+        env:
+          OPAMYES: '1'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y opam libzmq3-dev libgmp-dev pkg-config autoconf zlib1g-dev
+          opam init --bare --disable-sandboxing --no-setup
+          opam --cli=2.1 var --global in-creusot-ci=true
+          cd "$RUNNER_TEMP"
+          rev=fd4d85b2c237ef93147e99f6a0c04acfc89a6a17
+          curl --proto '=https' --proto-redir '=https' -fsSL "https://codeload.github.com/creusot-rs/creusot/tar.gz/$rev" -o creusot.tar.gz
+          echo 'bc57486e87231e87daec0b0f450487c10ce23ee688a421b4951303e7af27c54e  creusot.tar.gz' | sha256sum -c -
+          tar xzf creusot.tar.gz
+          cd "creusot-$rev"
+          grep -Fx 'channel = "nightly-2026-08-03"' rust-toolchain
+          rustup toolchain install nightly-2026-08-03 --profile minimal -c rustfmt,rustc-dev,llvm-tools
+          ./INSTALL
+      - name: Check translation, proof, executable witness and prover refusal
+        run: |
+          cargo creusot version
+          verification/creusot/check.sh
