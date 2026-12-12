@@ -62,6 +62,50 @@ cargo run --locked --offline -- --demo --drawer     # an unreliable recollection
 cargo run --locked --offline -- --frames d < examples/no-tea.txt # one-seat fixture JSON
 ```
 
+## Try the live kitchen (local prototype)
+
+On Linux, run `cargo run --locked --offline -- --live-kitchen` and open the
+private link it prints in a browser on the same machine. Search the biscuit
+tin, take the key if you found it, and unlock the pantry. Stop with Ctrl+C.
+Keep the link private. This is an opt-in loopback-only Dennis rehearsal, not
+a LAN game, a second player, a recording, or a change to the OTP v1 port.
+For the alternative opening, add `--drawer` when starting a fresh rehearsal.
+
+### Open the kitchen in Gossamer (optional Linux desktop shell)
+
+Build the Rust binary offline as above. Separately build the GTK/WebKitGTK
+Gossamer native library from `9980e940cba28358b875131e5a9b9d6175a71db3`
+using Zig 0.15.2 and `-Dcpu=baseline` in its `src/interface/ffi` directory.
+Set `GOSSAMER_SRC` to that checkout and compile the narrow host:
+
+```bash
+lib="$GOSSAMER_SRC/src/interface/ffi/zig-out/lib"
+flags=$(pkg-config --cflags --libs gtk+-3.0 webkit2gtk-4.1 | sed 's/-pthread//g')
+zig build-exe tools/ward_kitchen_gossamer.zig -O ReleaseSafe -mcpu=baseline \
+  -lc -I "$GOSSAMER_SRC/src/interface" -L "$lib" -rpath "$lib" -lgossamer \
+  $flags -femit-bin=target/debug/sop-kitchen-host
+bash tools/run-ward-kitchen-gossamer.sh target/debug/sop-kitchen-host
+```
+
+Requires Linux, Bash 5.1+, GTK 3 and WebKitGTK 4.1. This runs the same
+loopback rehearsal in a Gossamer window. Its native Transmute chooser offers
+Text and Graphical over the same kitchen controls and Rust session, with no framework IPC,
+watcher, shell integration or external navigation. The supervisor closes the
+other process when either the window or the Rust session ends. It never
+restarts the game. The console and the OTP v1 port remain independent.
+
+To replay the native mode test on Linux, start a private X11 display with a
+window manager and a session bus. With Python GI (AT-SPI 2 and GDK 3) and
+xdotool installed, run:
+
+```bash
+/usr/bin/python3 tools/ward_kitchen_modes_test.py target/debug/sop-kitchen-host
+```
+
+The test drives Search, Take and Unlock by keyboard and chooses the two
+native presentations through AT-SPI. It compares the pre-search scene
+rectangle and visible document accessibility tree within each presentation.
+
 ## Play Sektor 4
 
 With Python 3 installed, start the local web server from the repository root.

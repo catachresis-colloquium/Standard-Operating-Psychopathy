@@ -1,5 +1,6 @@
 //! Trusted local console. An operator can select either resident. This is
 //! not a network listener, an authentication mechanism or a release client.
+mod kitchen;
 mod worker;
 use sop_ward::{
     Action, Affect, Finding, Opening, Receipt, Request, Room, Seat, Session, Spot, View,
@@ -298,14 +299,15 @@ fn main() -> io::Result<()> {
     let mut demo = false;
     let mut worker = false;
     let mut frames = None;
+    let mut live_kitchen = false;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--len-checks" => opening.len_checks = true,
             "--drawer" => opening.key = Spot::Drawer,
-            "--demo" if !worker && frames.is_none() => demo = true,
-            "--worker" if !demo && frames.is_none() => worker = true,
-            "--frames" if !demo && !worker && frames.is_none() => {
+            "--demo" if !worker && !live_kitchen && frames.is_none() => demo = true,
+            "--worker" if !demo && !live_kitchen && frames.is_none() => worker = true,
+            "--frames" if !demo && !worker && !live_kitchen && frames.is_none() => {
                 frames = Some(match args.next().as_deref() {
                     Some("m") => Seat::Margaret,
                     Some("d") => Seat::Dennis,
@@ -313,14 +315,22 @@ fn main() -> io::Result<()> {
                 });
             }
             "--frames" => return Err(io::Error::other("Use --frames exactly once, with m or d.")),
+            "--live-kitchen" if !demo && !worker && frames.is_none() && !live_kitchen => {
+                live_kitchen = true;
+            }
             "--help" => {
-                println!("{HELP}\nHost options: --demo, --len-checks, --drawer, --frames m|d");
+                println!(
+                    "{HELP}\nHost options: --demo, --len-checks, --drawer, --frames m|d, --live-kitchen"
+                );
                 return Ok(());
             }
             _ => return Err(io::Error::other("Unknown option. Try --help.")),
         }
     }
     let mut game = Session::new(opening);
+    if live_kitchen {
+        return kitchen::run(game);
+    }
     if worker {
         return worker::run(&mut game, io::stdin().lock(), io::stdout().lock());
     }
