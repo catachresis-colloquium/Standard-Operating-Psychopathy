@@ -9,3 +9,6 @@ package-lock.json
 /server/_build/
 /server/deps/
 /server/erl_crash.dump
+
+# Generated single-file preview of tools/iso.html
+/tools/iso.standalone.html

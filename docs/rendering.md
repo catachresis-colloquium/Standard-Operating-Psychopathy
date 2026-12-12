@@ -127,7 +127,8 @@ Two ways to look at it:
 - `npm run serve`, then open `/tools/iso.html` — the live version, which
   loads the real `config.js` and `world.js` and regenerates the bunker on `g`.
 - `node tools/iso_preview.js` writes `tools/iso.standalone.html`, a single
-  file with everything inlined, which opens from disk with no server.
+  file with everything inlined, which opens from disk with no server. It is
+  generated, so it is git-ignored and not reviewed as source.
 
 Both are checked by `node tools/iso_test.js` (`npm test`): it boots the page
 in jsdom with a recording canvas, requires a plausible number of polygons,
