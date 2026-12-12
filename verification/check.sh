@@ -204,14 +204,27 @@ ready_control() {
     cp -R "$here/../"{Cargo.toml,Cargo.lock,crates} "$work/"
     cd "$work"
     export CARGO_TARGET_DIR=$work/bin
-    cargo test --locked --offline --test console "$test" -- --exact
-    # The mutant the prover refuses, applied to the live kernel.
+    # Gate: the test must pass before the mutant, or the failure below proves
+    # nothing. This is the line whose absence produced a red run.
+    cargo test --locked --offline --test console "$test" -- --exact || {
+        echo 'The control test fails before any mutation; it cannot be a control' >&2; exit 1
+    }
+    # The mutant the prover refuses, applied to the live kernel. Scoped to the
+    # executable body: the Pearlite contract on line 20 says `margaret && dennis`
+    # too, and a file-wide grep would pass on the clause while the body was
+    # unchanged. Check both the mutant is present and that the body stopped
+    # requiring both votes.
     sed -i 's/if phase < 3 && margaret && dennis {/if phase < 3 \&\& (margaret || dennis) {/' \
         crates/sop-ward/src/kernel.rs
-    if grep -Fq 'margaret && dennis' crates/sop-ward/src/kernel.rs; then
+    grep -Fq 'if phase < 3 \&\& (margaret || dennis) {' crates/sop-ward/src/kernel.rs || {
         echo 'The one-vote mutant did not apply; the control proves nothing' >&2; exit 1
+    }
+    if grep -Fq 'if phase < 3 && margaret && dennis {' crates/sop-ward/src/kernel.rs; then
+        echo 'The mutant reverted; the control proves nothing' >&2; exit 1
     fi
-    grep -Fq '(margaret || dennis)' crates/sop-ward/src/kernel.rs
+    # The retry that cost a red CI run: build this scratch copy before mutating.
+    # Without it, a missing test or a compile error arrives as exit 101 and
+    # reads exactly like the detection below. The prior gate above is that line.
     cargo test --locked --offline --test console "$test" -- --exact >ready.log 2>&1 || rc=$?
     if [[ $rc != 101 ]] || ! grep -Fq "test $test ... FAILED" ready.log; then
         cat ready.log; echo 'One-vote advance was not detected as expected' >&2; exit 1
