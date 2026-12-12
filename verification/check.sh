@@ -219,7 +219,10 @@ ready_control() {
     # `margaret && dennis`, so a file-wide grep would pass on the clause.
     sed -i 's/if phase < 3 && margaret && dennis {/if phase < 3 \&\& (margaret || dennis) {/' \
         crates/sop-ward/src/kernel.rs
-    grep -Fq 'if phase < 3 \&\& (margaret || dennis) {' crates/sop-ward/src/kernel.rs ||
+    # Note the pattern: `\&\&` here would be a literal backslash passed to
+    # grep -F, so the check would fail on a correctly mutated file. That is what
+    # kept this control red while fmt, clippy, test and build all passed.
+    grep -Fq 'if phase < 3 && (margaret || dennis) {' crates/sop-ward/src/kernel.rs ||
         { echo 'READY-CONTROL: the mutant did not apply; the control proves nothing' >&2; exit 1; }
     if grep -Fq 'if phase < 3 && margaret && dennis {' crates/sop-ward/src/kernel.rs; then
         echo 'READY-CONTROL: the mutant reverted' >&2; exit 1
