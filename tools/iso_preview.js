@@ -14,10 +14,10 @@ const inline = (file) =>
   `<script>\n/* ${file} */\n${fs.readFileSync(path.join(root, file), 'utf8')}\n</script>`;
 
 const standalone = page
-  .replace('<script src="../config.js"></script>', inline('config.js'))
-  .replace('<script src="../world.js"></script>', inline('world.js'));
+  .replace('<script src="../sektor4/config.js"></script>', inline('sektor4/config.js'))
+  .replace('<script src="../sektor4/world.js"></script>', inline('sektor4/world.js'));
 
-if (standalone.includes('../config.js') || standalone.includes('../world.js')) {
+if (standalone.includes('../sektor4/config.js') || standalone.includes('../sektor4/world.js')) {
   throw new Error('a script tag was left unresolved');
 }
 

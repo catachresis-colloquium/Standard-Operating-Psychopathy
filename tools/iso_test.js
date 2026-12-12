@@ -47,8 +47,8 @@ function load(file) {
   window.eval(fs.readFileSync(path.join(root, file), 'utf8'));
 }
 
-load('config.js');
-load('world.js');
+load('sektor4/config.js');
+load('sektor4/world.js');
 
 // The page generates its own world at boot, which is a deliberate write.
 window.eval(scripts[0]);
