@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>St Gabriel’s · Dennis in the kitchen</title>
+<style>
+  :root { color-scheme:dark; font:1.125rem/1.55 system-ui,sans-serif; color:#f3ead7; background:#171c1b }
+  main { margin:2rem auto; max-width:40rem; padding:0 1rem }
+  h1 { color:#f4d99c; font-family:Georgia,serif }
+  svg { display:block; width:100%; height:auto; border:1px solid #c1b99d; background:#5a5042 }
+  button { font:inherit; padding:.4rem .7rem; margin:0 .35rem .4rem 0 }
+  :focus-visible { outline:3px solid #f4d99c; outline-offset:3px }
+  #text-scene { display:none }
+</style>
+<style data-gossamer-tui media="not all">
+  :root { font:100%/1.55 monospace; color:#e7e9ed; background:#151719 }
+  main { margin:1rem; padding:0 }
+  h1 { font:bold 1.25em monospace; color:#a9e2e0 }
+  svg { display:none }
+  #text-scene { display:block }
+  button { font:inherit; background:#151719; color:inherit; border:1px solid; padding:.25em .5em }
+  button:disabled { color:#a2a4a7; border-style:dashed }
+</style>
+<main>
+  <p>Ward 4 · Morning · Local rehearsal</p>
+  <h1>Dennis in the kitchen</h1>
+  <svg viewBox="0 0 460 230" role="img" aria-labelledby="scene-title">
+    <title id="scene-title">Kitchen. Pantry closed.</title>
+    <path fill="#46524f" d="M0 150h460v80H0z"/>
+    <path fill="#958a72" d="M26 132h180v18H26z"/>
+    <rect x="85" y="95" width="55" height="36" fill="#9d9379" stroke="#f0dca7"/>
+    <text x="72" y="174" fill="#f3ead7" font-size="18">Biscuit tin</text>
+    <circle cx="230" cy="158" r="20" fill="#e6bd73"/>
+    <text x="214" y="164" fill="#30291e" font-size="15">You</text>
+    <rect id="door" x="328" y="45" width="83" height="105" fill="#765b3c" stroke="#ead7a7" stroke-width="4"/>
+    <text id="door-label" x="299" y="174" fill="#f3ead7" font-size="18">Pantry locked</text>
+  </svg>
+  <p id="text-scene">Biscuit tin · <span id="text-door">Pantry locked</span></p>
+  <p id="memory" aria-live="polite">You haven’t looked in the tin.</p>
+  <p id="status" role="status" tabindex="-1">Connecting to the local rehearsal.</p>
+  <div id="controls" aria-label="Kitchen actions" role="group">
+    <button type="button" id="search" disabled>Search the tin</button>
+    <button type="button" id="take" disabled>Take the key</button>
+    <button type="button" id="unlock" disabled>Unlock the pantry</button>
+  </div>
+</main>
+<script src="/kitchen.js" defer></script>
+</html>
