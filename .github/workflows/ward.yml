@@ -22,16 +22,35 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Rust host, console and port
+      # One command per step. A single step running fmt, clippy, test, build and
+      # two shell controls reports one red X for seven possible causes, and the
+      # runner log is not always reachable from a pull request. Split, the job
+      # graph says which command failed.
+      - name: Rust 1.88 with rustfmt and clippy
         run: |
           rustup toolchain install 1.88.0 --profile minimal --component rustfmt,clippy
           rustup override set 1.88.0
-          cargo fmt --all --check
-          cargo clippy --locked --offline --all-targets -- -D warnings
-          cargo test --locked --offline
-          cargo build --locked --offline
-          verification/creusot/check.sh --test-only
-          verification/check.sh leak-control
+
+      - name: cargo fmt
+        run: cargo fmt --all --check
+
+      - name: cargo clippy
+        run: cargo clippy --locked --offline --all-targets -- -D warnings
+
+      - name: cargo test
+        run: cargo test --locked --offline
+
+      - name: cargo build
+        run: cargo build --locked --offline
+
+      - name: Creusot executable control
+        run: verification/creusot/check.sh --test-only
+
+      - name: Cursor leak control
+        run: verification/check.sh leak-control
+
+      - name: One-vote advance control
+        run: verification/check.sh ready-control
       - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
           otp-version: '27.3.4.21'
