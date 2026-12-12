@@ -73,6 +73,7 @@ a Bevy client, or a seven-day campaign.
 - [Proof map and checks](verification/README.md) — what the maths establishes, and where it stops.
 - [Authoring preview](verification/README.md#authoring-preview) — the same morning through Universal Modding Studio and Enaction.
 - [Other minds: what is and is not claimed](docs/theory-of-mind.md) — the three meanings of *compresence*.
+- [Drawing the ward](docs/rendering.md) — a renderer is a release channel; the pixels are the easy part.
 - [Sibling game findings](docs/reuse.md) · [Repository hand-offs](docs/hand-offs.md).
 - [Original transition audit](docs/transition-audit.md) — historical baseline, before this slice and the St Gabriel’s name.
 
@@ -81,6 +82,11 @@ a Bevy client, or a seven-day campaign.
 ## Sektor 4 — browser prototype
 
 Run `npm run serve` on your own machine and open `http://127.0.0.1:8000/`.
+For a blocky isometric view of the same grid — the "show me where things are"
+view, with no game loop attached — open `/tools/iso.html`, or run
+`node tools/iso_preview.js` for a single file that opens from disk. See
+[rendering](docs/rendering.md) for what it is and, more importantly, what a
+ward renderer would still have to solve.
 
 A post-apocalyptic bunker-management sim in the spirit of **Sheltered × Oxygen
 Not Included × BoomTown**, skinned as an institutional surveillance terminal in the

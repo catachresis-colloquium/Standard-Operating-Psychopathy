@@ -76,6 +76,18 @@ The case the game actually needs is neither. A pile is two voices on one particu
 
 **Not claimed.** No belief ascription, no nested reasoning, no graded credence, no scaling. Swapping is formalised in machinery this repository already owns — "an undetectable difference is not a real one" is itself a noninterference claim — and importing trope theory brings its open problems along. **Next:** a *use* fixture in the trope checker; the apprentice/specialist relationship is where a we-intentionality reading would have to earn its place.
 
+## 2026-12-12 · 08 — The picture is the easy part
+
+**Reference build only; the ward is unchanged.** A request to see the actions rather than read them, in a blocky isometric style, and to know whether Bevy makes that trivial. It does not, and the reason is not graphics.
+
+**What is trivial.** `tools/iso.html` now draws the Sektor 4 grid as isometric blocks — tiles, dig marks, device states, wired pairs, a 3×5 pixel alphabet for labels. About three hundred lines, no dependencies, no build step, and `tools/iso_preview.js` inlines it into one file. The style costs almost nothing. The existing test harness gained `tools/iso_test.js`, which requires the page to draw a plausible number of polygons and to leave the world byte-identical on redraw: a renderer, not a client. One camera lesson worth keeping: framing the whole 34×22 grid would put most of it off-screen and show solid rock, so the renderer frames the *carved* space. A big view is not a better view.
+
+**What is not trivial.** A picture is a projection, and every projection can leak. Drawing both residents on one map tells Margaret where Dennis is, which her `View` need not say. An avatar that turns toward a drawer is an observation; at sixty frames a second an animation is thousands of unintended observations. A drawn key must not appear in a spot the seat has not looked at, and must not appear *absent* from one either — absence is information. `docs/rendering.md` sets out the three routes and recommends the order: write the release rule for a rendered seat, draw one seat as blocks from a `View` fixture, **then** extend `leak-control` to compare rendered frames for the two-history pair, and only then ask what an engine is for.
+
+**Why not Bevy yet.** It is a heavy dependency in a repository that builds `--offline` with no crates; it wants to own the loop and the state layout, and journal entry 05 exists to keep that authority single. The engine question is really "what is the engine for?" — camera, light and animation, or just seeing where things are. The second answer is a canvas. A renderer should receive a page, never a session.
+
+**Blocker to record.** This environment has no Rust toolchain and cannot reach `static.rust-lang.org`, so nothing here compiles or runs the ward. The pixels are drawn against the *reference prototype* only; no ward renderer is implemented and no Bevy dependency is added.
+
 ## Next experiments, in order
 
 The target is a **seven-day co-op story**, two player residents in a cast of about six adults, roughly ten rooms, a small parish, four or five lifetime vocations, one paired learning relationship, a house with a temperament, and a cat. This is a scope budget, not an inventory of finished features.
