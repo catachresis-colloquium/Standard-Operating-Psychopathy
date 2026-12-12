@@ -1,0 +1,24 @@
+# This test is materialised outside the game workspace by ../check.sh.
+# The two product libraries are the real ones, not imitations of their API.
+[workspace]
+
+[package]
+name = "ward-observer-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[test]]
+name = "observer"
+path = "observer.rs"
+
+[dependencies]
+sop-ward = { path = "../ward/crates/sop-ward" }
+enaction-trace = { path = "../enaction/crates/enaction-trace" }
+
+[patch.crates-io]
+serde = { path = "../serde/serde" }
+syn = { path = "../syn3" }
+quote = { path = "../quote" }
+proc-macro2 = { path = "../proc-macro2" }
+unicode-ident = { path = "../unicode-ident" }

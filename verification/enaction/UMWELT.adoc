@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= Observer contract: enaction-umwelt/1
+
+Status: *candidate for Enaction review*. Not a released interface, a new crate,
+a field in a CAC document or an admission to Mathesis.
+
+[[enaction-umwelt-1]]
+== Rule: one witness, explicit releases
+
+For any observers offered a common world, a conforming host must exhibit
+*one* starting model state whose runs on *all* finite input words account for
+all their readouts. The host must also justify each observer's complete
+output from that observer's initial information and authorised releases.
+These are separate requirements. Perfect replay of a secret to everybody
+satisfies the first and fails the second.
+
+=== 1. World
+
+`step : W × I → W` is total and deterministic. The game owns the vocabulary.
+An input is ordered; if a choice depends on time, randomness or an external
+answer, fix it in the initial state or record it as an input. Include an
+attempt with no physical effect if its rejection is observable. A journal of
+accepted commands alone need not be a complete observation trace.
+
+`P_s : W → (F, C_s, K_s, A_s)` is the readout for seat `s`. `F` is a
+specified common observation, *not W*. Cognition (interpretation and memory),
+conation (possibilities or intentions) and affect (felt salience or tone)
+can differ even in type. Include offers, disabled controls, receipts, cursor,
+markers and reconnect information in the observer's output, not just prose.
+Perceptual equality neither identifies the observer nor transfers authority.
+
+For each prefix for which `F` is shared, projections onto `F` must agree.
+If two observers cannot hear the same conversation, its contents are not in
+`F`. A last-known reading and a live reading are different kinds of fact.
+One plausible snapshot at a time, even with matching public labels, is not
+a witness for the history.
+
+=== 2. Host obligation
+
+Give a state interpretation `d : H → W`. For each input `i`, establish
+`d(tick(h,i)) = step(d(h),i)`. Establish the readout equations
+`send_s(h) = P_s(d(h))` for each seat. These equations imply the one-witness
+rule by induction, including after any prefix. Where the real adapter only
+has tests for these equations, record *tested*, not *proved*.
+
+=== 3. Observer obligation
+
+Before inspecting implementation outputs, declare which observations each
+role can receive. Require either of the following on the indicated scope:
+
+* *Sealed alphabet.* Give a low relation preserved by each step, implying
+  equal output, with a hidden input related back to the prior state. Require
+  transitivity and reflexivity on the relevant starts. Two related starts
+  and two words with equal visible subsequences must give equal readouts.
+  Do not call an action silent under an alphabet containing a later probe
+  that can distinguish it.
+* *Deliberate disclosure.* Declare `emit_s(w,i)` to be either silent or a
+  permitted event. It may depend on the pre-state: an actual observation
+  can return a different value. Give a recipient state `R_s`, a decoder
+  `read_s : W → R_s`, and a deterministic `update_s` using that event alone.
+  Silence leaves the recipient state unchanged. Require
+  `read_s(step(w,i)) = update_s(read_s(w), emit_s(w,i))` and that all seat
+  output factors through `R_s`. Equal initial readings and equal event words
+  must give equal complete outputs at corresponding prefixes. A frame sent
+  merely because an invisible action happened is itself a release.
+
+The event vocabulary and recipient state need review independently of the
+implementation. Declaring the host state, raw private trace or every actual
+output to be an authorised event makes the test vacuous. State the boundary:
+packet sizes, timing and other side channels require separate treatment if
+not included in the observations.
+
+=== 4. Conformance evidence
+
+For each host, publish a replay and at least one paired case. Change a
+hidden cause while fixing the recipient's prior; independently show that
+the private states really differ. Compare the *whole* recipient output at
+corresponding prefixes, including on resume. Require a second case where an
+authorised observation does distinguish the histories. Reject a mutant that
+adds a private source identifier to just one affordance or cursor.
+
+Keep author-only explanations separate from player output. Two utterances,
+two observation tickets and two independent lines of evidence are three
+different counts. The contract grants no independence from distinct IDs.
+No change to `enaction-runner-output/2` or `enaction-mind-trace/1` is implied.
