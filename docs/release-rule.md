@@ -213,10 +213,12 @@ with.
 In order, cheapest first. Each is a *test of the implementation*, and none of
 them is a proof.
 
-1. **Enumerate the private set.** Write down every field of `Session` and mark
-   it released, private-to-a-seat, or host-only-and-never-released. The last
-   category is where mistakes hide. This is a table, not code, and it is the
-   prerequisite for everything below.
+1. **Enumerate the private set** — _done_, link:private-set.md[private-set.md].
+   Every field of `Session` and `Resident`, the two fields that carry two
+   channels at once, and seven channels that no field owns (the receipt, the
+   rejection reason, the cursor, the ticket, timing, Elixir crash reports,
+   reconnect cost). It found no leak in the offered actions and one row,
+   `journal`, that rests on a doc comment rather than a test.
 2. **Two worlds, one page.** Generalise the paired-run test from the cursor
    mutation to a world difference that touches each private field in turn, and
    require byte equality. Today only one field is mutated.
