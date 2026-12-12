@@ -43,12 +43,11 @@ const page = fs.readFileSync(path.join(root, 'tools/iso.html'), 'utf8');
 const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 if (scripts.length !== 1) throw new Error(`expected one inline script, found ${scripts.length}`);
 
-function load(file) {
-  window.eval(fs.readFileSync(path.join(root, file), 'utf8'));
-}
+// The browser build moved into sektor4/; read it from wherever it lives.
+const src = (file) => fs.readFileSync(path.join(root, 'sektor4', file), 'utf8');
 
-load('config.js');
-load('world.js');
+window.eval(src('config.js'));
+window.eval(src('world.js'));
 
 // The page generates its own world at boot, which is a deliberate write.
 window.eval(scripts[0]);

@@ -183,3 +183,54 @@ pixel art *hides* detail, which is good for a renderer that must not leak.
 But 8-bit also implies *animation and sound*, which are the leakiest
 channels. A still, blocky plan view with clear labels is both cheaper and
 safer than an animated sprite scene. Start still.
+
+## 7. The ceiling, demonstrated
+
+`tools/ward4.html` is the answer to "how graphical can we get today", built
+with no engine, no build step and no dependencies. It draws three spaces on
+one lattice — **Ward 4** (hand-authored interior furniture: a serving hatch,
+a closed door, a radiator, a noticeboard, a trolley, two fluorescents),
+**the street outside** (a lit ward block, a canopy, one street lamp, rain and
+wet ground, a night tint), and **Sektor 4**, built from the real
+`SOP.World` tiles and devices.
+
+It also revives and extends the three promises this file sets out in §4.
+Per frame it gives you today:
+
+| Capability | Status |
+| --- | --- |
+| Height and occlusion | every cell is a prism; painter order by depth |
+| Sliding door | a door cell that opens by height, not by texture swap |
+| Walkers | a blocky figure with alternating legs, a shadow and a carried object |
+| Dynamic light | lamps, a street lamp, lit windows, and a hand torch that follows the subject |
+| **Fog as a projection** | `lightAt(cell, seat)` decides brightness, and the fog is drawn *from* that |
+| **Three seats over one scene** | `S` cycles patient → staff → author, and the picture and panel change with it |
+| Weather and time | rain with reflections, dust motes, morning/afternoon/night tints |
+| Screen feel | vignette, pixel-font labels, letterboxed HUD, drag to pan, wheel to zoom |
+
+**The point worth keeping** is not the number of gradients. It is that the
+lighting function *is* the privacy rule. A patient sees a smaller, dimmer
+ward than staff do, and the same `lightAt` call that dims a far room is the
+one that would enforce "you have not been there yet". That is a rendering
+architecture in which the leak check (§2, §5) is one function, not a review
+of every draw call.
+
+**What it still is not.** The ward interior is invented furniture, not the
+Rust rules. Nothing reads a `Session`, and `tools/ward4_test.js` fails if the
+page's *code* mentions one. The private panel at bottom right is a mock, to
+show where a real one would sit. There is no animation of other residents,
+because their positions are exactly what a seat may not see.
+
+### What each further step actually costs
+
+| Step | Effort | What it buys | What it costs |
+| --- | --- | --- | --- |
+| **A. `--frames` in the Rust console** — one JSON `View` per accepted command | ~20 lines, an afternoon of review | real pages to draw from; the only step that touches the rules | a small new output format in the trusted console |
+| **B. Draw one seat from fixtures** | days | the actual game, in blocks, leak-safe by construction | authoring art for ten rooms; fixture plumbing |
+| **C. Frame-level `leak-control`** | days | published evidence that the *picture* obeys the release rule | a second asserting test harness over images |
+| **D. Lighting as the privacy mechanism** | weeks | one function to audit instead of every draw call | a light model that must be justified, not just tuned |
+| **E. Bevy** | weeks–months | cameras, animation, post, scale | a large dependency in an `--offline` repo; an ECS that wants to own the loop that journal entry 05 keeps single |
+
+The honest ordering is A → B → C, and D only if B convinces you the picture
+is worth the audit. E should wait until something in the game *needs* a
+camera. Nothing in the current design does.
