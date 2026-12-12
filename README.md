@@ -66,12 +66,13 @@ cargo run --locked --offline -- --demo --drawer     # an unreliable recollection
 With Python 3 installed, start the local web server from the repository root.
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1 --directory sektor4
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-If you have npm, `npm run serve` runs the same server. Open
-[http://127.0.0.1:8000/](http://127.0.0.1:8000/) in your browser and click
-**Schicht beginnen** to start your shift.
+If you have npm, `npm run serve` starts the same server. It serves the repository
+root, so the game is at [http://127.0.0.1:8000/sektor4/](http://127.0.0.1:8000/sektor4/)
+and the `/tools/` views below are reachable on the same port. Open the game address
+in your browser and click **Schicht beginnen** to start your shift.
 
 Press `Space` to pause. Press `X` and click dirt to mark it for excavation,
 or press `V` to switch to the wiring view. Stop the server with `Ctrl+C` in
@@ -115,8 +116,9 @@ a Bevy client, or a seven-day campaign.
 
 ## Sektor 4 — browser prototype
 
-Run `npm run serve` on your own machine and open `http://127.0.0.1:8000/`.
-The browser build lives in [`sektor4/`](sektor4/).
+The browser build lives in [`sektor4/`](sektor4/). [Launch instructions](#play-sektor-4).
+With npm, `npm run serve` serves the repository root, so the game is at
+`http://127.0.0.1:8000/sektor4/` and both views below are on the same port.
 
 Two views of the grid, neither of which touches the rules:
 
