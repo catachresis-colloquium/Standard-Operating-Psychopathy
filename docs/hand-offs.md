@@ -1,6 +1,6 @@
 # Work to land in the sibling repositories
 
-**No sibling repository was changed by this PR.** The game, models and authoring checks can be run without waiting for anyone else. For upstream work, give an agent one block below in the named target repository. `SOP` means a read-only checkout of [Standard-Operating-Psychopathy](https://github.com/catachresis-colloquium/Standard-Operating-Psychopathy) containing this work. The tested [code and proof inputs are pinned here](https://github.com/catachresis-colloquium/Standard-Operating-Psychopathy/tree/c7440ca75c7ef2b91888533c7c240f4b0444e74d). Pin the actual SOP commit used; record any change from the reviewed target revision. Reconcile with current target policy before opening a PR. Never move a whole game, an unreviewed licence, or a claimed grade along with a fixture.
+**No sibling repository was changed by this PR.** The game, models and authoring checks can be run without waiting for anyone else. For upstream work, give an agent one block below in the named target repository. `SOP` means a read-only checkout of [Standard-Operating-Psychopathy](https://github.com/catachresis-colloquium/Standard-Operating-Psychopathy) containing this work. The tested [code and proof inputs are pinned here](https://github.com/catachresis-colloquium/Standard-Operating-Psychopathy/tree/9ef27499bfc984a6d351d9e2a34d121d1998f8d1). Pin the actual SOP commit used; record any change from the reviewed target revision. Reconcile with current target policy before opening a PR. Never move a whole game, an unreviewed licence, or a claimed grade along with a fixture.
 
 **Order:** publish the Enaction rule first. The Mathesis proposal patch can be reviewed in parallel, but **admission** must wait for the public dependant and observed proof runs. Studio registration and the two research examples are independent. If only one agent is available, start with 1.
 
@@ -16,7 +16,7 @@ Target: [catachresis-colloquium/Enaction-Engine](https://github.com/catachresis-
 
 ## 2. Mathesis
 
-Target: [hyperpolymath/mathesis](https://github.com/hyperpolymath/mathesis/tree/f9eddf2055a1b5088ea988c5e4da4167bdc338e7/docs/proposals/same-world-ladder). Inputs: [proof map](../verification/README.md#proof-ladder) and [candidate files](../verification/mathesis). Generate the transfer patch from SOP; this checks it against the pinned upstream backup before emitting it:
+Target: [hyperpolymath/mathesis](https://github.com/hyperpolymath/mathesis/tree/f9eddf2055a1b5088ea988c5e4da4167bdc338e7/docs/proposals/same-world-ladder). Inputs: [proof map](../verification/README.md#proof-ladder) and [candidate files](../verification/mathesis). The [SOP rehearsal passed native and ordinary checks](https://github.com/catachresis-colloquium/Standard-Operating-Psychopathy/actions/runs/48915651227), not the target’s pinned Guix receipt process. Generate the transfer patch from SOP; this checks it against the pinned upstream backup before emitting it:
 
 ```sh
 # SOP and MATHESIS are absolute paths to separate checkouts.

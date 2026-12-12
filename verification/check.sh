@@ -51,6 +51,10 @@ proposal() {
 == Addendum: candidates from St Gabriel’s (2026-12-12)
 
 These are still *ungraded*. No profile, claim or receipt is added here.
+The https://github.com/catachresis-colloquium/Standard-Operating-Psychopathy/actions/runs/48915651227[consumer rehearsal]
+ran the ordinary Agda gate and the native Rocq and Lean audits against
+this proposal in a temporary Mathesis tree, outside the pinned Guix shell.
+Reconcile the statements and re-run under the policy before admission.
 
 * `Umwelt.agda` imports `SameWorld.agda` in the ordinary profile. It adds
   heterogeneous projections with a common readout, host refinement, two-run
