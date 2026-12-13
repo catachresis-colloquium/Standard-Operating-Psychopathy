@@ -1,5 +1,9 @@
 # Standard Operating Psychopathy: The First Week at St Gabriel’s
 
+![Pixel-art view of St Gabriel's at dusk, with warm light spilling from the hospital entrance](docs/media/st-gabriels-hero.png)
+
+*St Gabriel's loading-hub artwork, showing the intended mood for the game.*
+
 Ward 4. The tea trolley hasn’t come. There’s no answer from the nurses’
 station. Margaret remembers where the staff kept the pantry key. Dennis
 knows how to work the urn. What happens when the note on the corkboard is
