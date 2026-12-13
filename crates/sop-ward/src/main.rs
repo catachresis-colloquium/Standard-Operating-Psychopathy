@@ -380,7 +380,9 @@ fn main() -> io::Result<()> {
                     args.next()
                         .and_then(|value| value.parse::<i32>().ok())
                         .filter(|fd| *fd >= 3)
-                        .ok_or_else(|| io::Error::other("Use --launch-link-fd with a descriptor >= 3."))?,
+                        .ok_or_else(|| {
+                            io::Error::other("Use --launch-link-fd with a descriptor >= 3.")
+                        })?,
                 );
             }
             "--help" => {
