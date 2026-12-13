@@ -1,0 +1,46 @@
+<!-- berrywiki
+id: 019c0000-0000-7000-8000-000000000010
+parent: 019c0000-0000-7000-8000-000000000007
+position: 90
+kind: page
+tags:
+  - developers
+  - contributing
+archived: false
+-->
+# Contributing
+
+## Before changing behaviour
+
+Identify which authority owns the change: Rust rules, OTP session ordering,
+renderer release, Sektor 4 simulation, or documentation. Do not move a rule
+into a renderer or session layer merely because it is convenient there.
+
+State plainly whether a feature is implemented, a preview/rehearsal, planned,
+or only a design proposal. This matters especially for Bevy, Elixir/OTP,
+network play, persistence and proof claims.
+
+## Tests and evidence
+
+Add or update the narrowest test that reaches the choice being changed. For
+privacy/release changes, include a negative case showing what the other seat
+must not learn. For save/import changes, treat files as untrusted and bound
+their size/shape before use.
+
+Run the relevant routes in [Building and Testing](Developers--Building-and-Testing)
+and record any route you could not run.
+
+## Security-sensitive changes
+
+Never log bearer links, seat handles or private journal contents. Avoid shell
+`eval` and string-built commands; pass arguments as arguments. Keep local
+servers loopback-bound unless a reviewed design explicitly changes that.
+
+## Editing this wiki
+
+Pages live in `wiki/` in BerryWiki format: ordinary Markdown preceded by a
+hidden `<!-- berrywiki ... -->` metadata block. Keep ids unique, parents
+correct, tags meaningful and `_Sidebar.md` in step. Link to repository files
+for detailed or fast-moving facts rather than copying them into multiple
+places. Do not publish directly to the GitHub Wiki without maintainer
+approval; review wiki changes through the repository like other files.
