@@ -1,0 +1,14 @@
+Copyright (c) 2026 the Standard Operating Psychopathy contributors.
+
+All rights reserved.
+
+No licence is granted to use, copy, modify, merge, publish, distribute,
+sublicense or sell copies of this software, its assets or its documentation,
+except where a separate written agreement with the copyright holders says
+otherwise. This matches the repository package metadata (`"private": true`,
+`"license": "UNLICENSED"`).
+
+Decision still required: maintainers must choose whether to keep the project
+all-rights-reserved or adopt a named open-source/content licence. Until that
+decision is recorded here, do not treat public visibility as permission to
+reuse the work.
