@@ -298,17 +298,18 @@ SOP.Main = (() => {
    */
   function loadGame(data) {
     try {
-      if (!data || data.v !== 1 || !Array.isArray(data.inmates) || data.inmates.length > 512) { UI.log('AKTE UNLESBAR (FALSCHES FORMAT).', 'alert'); return false; }
-      world.loadFrom(data.world);
+      if (!data || data.v !== 1 || !Array.isArray(data.inmates) || data.inmates.length > 512 ||
+          !Number.isFinite(data.ticks) || data.ticks < 0) { UI.log('AKTE UNLESBAR (FALSCHES FORMAT).', 'alert'); return false; }
       const inmates = data.inmates.map(d => SOP.InmateAI.fromData(d));
+      world.loadFrom(data.world);
       const ids = new Set(inmates.map(i => i.id));
       for (const d of world.devices) {
         if (d.operatedBy != null && !ids.has(d.operatedBy)) d.operatedBy = null;
       }
       world.inmates = inmates;
       ticks = data.ticks;
-      nextQuakeTick = data.nextQuakeTick;
-      nextArrivalTick = data.nextArrivalTick;
+      nextQuakeTick = Number.isFinite(data.nextQuakeTick) ? data.nextQuakeTick : ticks;
+      nextArrivalTick = Number.isFinite(data.nextArrivalTick) ? data.nextArrivalTick : ticks;
       const s = data.stats || {};
       for (const k of Object.keys(stats)) {
         stats[k] = Number.isFinite(s[k]) ? s[k] : 0;
@@ -359,7 +360,7 @@ SOP.Main = (() => {
     if (!file || file.size > 2 * 1024 * 1024) { UI.log('AKTE ZU GROSS.', 'alert'); return; }
     const r = new FileReader();
     r.onload = () => {
-      try { loadGame(JSON.parse(r.result)); }
+      try { if (typeof r.result !== 'string' || r.result.length > 2 * 1024 * 1024) throw new Error('oversize'); loadGame(JSON.parse(r.result)); }
       catch (e) { UI.log('AKTE UNLESBAR.', 'alert'); }
     };
     r.readAsText(file);
@@ -541,7 +542,7 @@ SOP.Main = (() => {
       const st = storage();
       const raw = st && st.getItem(SAVE_KEY);
       if (!raw) { UI.log('KEIN SPEICHERSTAND GEFUNDEN.', 'alert'); return; }
-      try { loadGame(JSON.parse(raw)); } catch (e) { UI.log('SPEICHERSTAND BESCHÄDIGT.', 'alert'); }
+      try { if (raw.length > 2 * 1024 * 1024) throw new Error('oversize'); loadGame(JSON.parse(raw)); } catch (e) { UI.log('SPEICHERSTAND BESCHÄDIGT.', 'alert'); }
     });
     document.getElementById('btn-export').addEventListener('click', exportSave);
     document.getElementById('btn-import').addEventListener('click', () =>
@@ -610,3 +611,4 @@ SOP.Main = (() => {
 })();
 
 window.addEventListener('DOMContentLoaded', () => SOP.Main.setup());
+

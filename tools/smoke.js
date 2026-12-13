@@ -177,8 +177,9 @@ const fakeEl = () => ({
   addEventListener() {}, click() {}, appendChild() {}, remove() {},
   querySelectorAll: () => [], querySelector: () => null,
 });
+const fakeEls = new Map();
 global.document = {
-  getElementById: () => fakeEl(),
+  getElementById: id => fakeEls.get(id) || fakeEls.set(id, fakeEl()).get(id),
   createElement: () => fakeEl(),
   querySelector: () => null,
   querySelectorAll: () => [],
@@ -283,6 +284,27 @@ assert(world.devices.some(d => d.kind === 'airlock'), 'airlock lost on load');
 for (let s = 0; s < 800; s++) SOP.Main.step(); // sim continues after load
 assert(world.inmates.filter(i => i.dead).length >= deadBefore, 'sanity');
 console.log(`[phase2] SAVE/LOAD OK — weitergespielt bis t=${SOP.Main.ticks}`);
+// Adversarial saves: corrupt/oversize/proto payloads must not partially commit or pollute.
+const resBeforeBadLoad = world.res.oel;
+const rosterBeforeBadLoad = world.inmates.length;
+const badWorld = JSON.parse(wire); badWorld.world.devices = [{ kind: '__proto__', x: 1, y: 1 }];
+assert(!SOP.Main.loadData(badWorld), 'invalid device kind accepted');
+assert(world.res.oel === resBeforeBadLoad && world.inmates.length === rosterBeforeBadLoad, 'failed load partially committed');
+const protoSave = JSON.parse(wire);
+protoSave.world.res = JSON.parse('{"__proto__":{"polluted":true},"oel":7}');
+protoSave.inmates[0].affective = JSON.parse('{"__proto__":{"polluted":true},"hunger":42}');
+assert(SOP.Main.loadData(protoSave), 'sanitised proto-key save rejected');
+assert({}.polluted === undefined && world.res.polluted === undefined, 'prototype pollution via save');
+assert(SOP.Main.loadData(JSON.parse(wire)), 'restore after proto save failed');
+const oversize = JSON.parse(wire); oversize.inmates = Array.from({ length: 513 }, () => oversize.inmates[0]);
+assert(!SOP.Main.loadData(oversize), 'oversize roster accepted');
+const xssSave = JSON.parse(wire); xssSave.inmates[0].name = '<img src=x onerror=alert(1)>';
+assert(SOP.Main.loadData(xssSave), 'xss-name save rejected');
+SOP.UI.log(world.inmates[0].name, 'alert"><svg onload=alert(1)>');
+const logHtml = document.getElementById('event-log').innerHTML;
+assert(!logHtml.includes('<img') && !logHtml.includes('<svg') && logHtml.includes('&lt;img'), 'save-derived name reached log as markup');
+assert(SOP.Main.loadData(JSON.parse(wire)), 'restore after xss save failed');
+console.log('[phase2] ADVERSARIAL SAVE OK');
 
 console.log('=== PHASE 2 OK ===');
 

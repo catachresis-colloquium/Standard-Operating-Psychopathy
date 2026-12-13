@@ -1,0 +1,20 @@
+Standard Operating Psychopathy is a joint work by Joshua Jewell, taking the
+lead, and Jonathan Jewell, in reserve.
+
+Licensing policy
+----------------
+
+- Code is licensed under the Mozilla Public License, version 2.0
+  (`SPDX-License-Identifier: MPL-2.0`).
+- Documents are licensed under the Creative Commons
+  Attribution-ShareAlike 4.0 International licence
+  (`SPDX-License-Identifier: CC-BY-SA-4.0`).
+
+Where a file carries its own SPDX licence identifier, that identifier
+governs that file. Third-party material remains under its own licence
+terms where stated.
+
+Canonical licence references are recorded in `LICENSES/MPL-2.0.txt` and
+`LICENSES/CC-BY-SA-4.0.txt`. The `private: true` field in `package.json`
+is a publication guard against accidental package-registry publication;
+it is not a licence restriction and does not alter the terms above.

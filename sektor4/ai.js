@@ -517,14 +517,23 @@ SOP.InmateAI = class InmateAI {
 
   /** Restore an inmate from save data with idle action state; reuse d.away when present. */
   static fromData(d) {
-    const i = new SOP.InmateAI(d.name, d.trait, d.tx, d.ty);
-    i.id = d.id || d.name;
-    Object.assign(i.affective, d.affective);
-    i.hp = d.hp;
-    i.hungerRate = d.hungerRate || i.hungerRate;
+    if (!d || typeof d !== 'object' || typeof d.name !== 'string' || !d.name ||
+        !Number.isFinite(d.tx) || !Number.isFinite(d.ty)) throw new Error('invalid inmate save');
+    const text = v => typeof v === 'string' ? v.slice(0, 128) : '';
+    const i = new SOP.InmateAI(d.name.slice(0, 128), text(d.trait), d.tx, d.ty);
+    i.id = (typeof d.id === 'string' || Number.isInteger(d.id)) ? d.id : i.name;
+    if (d.affective && typeof d.affective === 'object') {
+      for (const k of SOP.NEEDS) {
+        if (Number.isFinite(d.affective[k])) i.affective[k] = Math.max(0, Math.min(100, d.affective[k]));
+      }
+    }
+    i.hp = Number.isFinite(d.hp) ? Math.max(0, Math.min(100, d.hp)) : i.hp;
+    i.hungerRate = Number.isFinite(d.hungerRate) && d.hungerRate > 0 ? d.hungerRate : i.hungerRate;
     i.dead = !!d.dead;
-    i.deadCause = d.deadCause || '';
-    i.away = d.away || null;
+    i.deadCause = text(d.deadCause);
+    i.away = d.away && Number.isFinite(d.away.returnTick)
+      ? { returnTick: d.away.returnTick, started: Number.isFinite(d.away.started) ? d.away.started : 0 }
+      : null;
     return i;
   }
 

@@ -520,12 +520,34 @@ SOP.World = (() => {
   function loadFrom(data) {
     if (!data || !Array.isArray(data.tiles) || data.tiles.length !== H ||
         data.tiles.some(r => !Array.isArray(r) || r.length !== W) ||
-        !Array.isArray(data.devices) || !data.res || typeof data.res !== 'object') {
+        !Array.isArray(data.devices) || data.devices.length > W * H ||
+        !data.res || typeof data.res !== 'object' || Array.isArray(data.res) ||
+        (data.digMarks !== undefined && (!Array.isArray(data.digMarks) || data.digMarks.length > W * H))) {
       throw new Error('invalid world save');
     }
+    const finite = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
+    const tileTypes = new Set(['empty', 'dirt', 'bedrock', 'wall']);
+    const newRes = {};
+    for (const k of Object.keys(SOP.RES)) newRes[k] = Math.max(0, finite(data.res[k], SOP.RES[k]));
+    const newDevices = data.devices.map(o => {
+      if (!o || typeof o !== 'object' || !Object.hasOwn(SOP.OBJ, o.kind) ||
+          !Number.isInteger(o.x) || !Number.isInteger(o.y) || !inGrid(o.x, o.y)) {
+        throw new Error('invalid world save');
+      }
+      return {
+        id: Number.isInteger(o.id) ? o.id : 0, kind: o.kind, x: o.x, y: o.y,
+        links: Array.isArray(o.links) ? o.links.filter(Number.isInteger).slice(0, 64) : [],
+        powered: false, broken: !!o.broken, enabled: o.enabled !== false,
+        compDeficit: 0, hold: 0,
+        operatedBy: (typeof o.operatedBy === 'string' || Number.isInteger(o.operatedBy)) ? o.operatedBy : null,
+        fuelTimer: Math.max(0, finite(o.fuelTimer)), fueled: o.fueled !== false,
+        charge: Math.max(0, finite(o.charge)), growth: Math.max(0, finite(o.growth)),
+        open: !!o.open, triggered: false, digProgress: 0, repairProgress: 0,
+      };
+    });
     const newTiles = data.tiles.map(row => row.map(o => {
-      const tl = makeTile(o.t);
-      tl.o2 = Number(o.o2) || 0; tl.gas = Number(o.gas) || 0; tl.mark = !!o.m; tl.pocket = !!o.p;
+      const tl = makeTile(tileTypes.has(o && o.t) ? o.t : 'bedrock');
+      tl.o2 = Number(o && o.o2) || 0; tl.gas = Number(o && o.gas) || 0; tl.mark = !!(o && o.m); tl.pocket = !!(o && o.p);
       return tl;
     }));
     tiles = newTiles;
@@ -533,22 +555,15 @@ SOP.World = (() => {
     Blackboard.digMarks = [];
     Blackboard.hazards = [];
     Blackboard.electricalNodes = [];
-    nextDevId = data.nextDevId || 1;
-    for (const o of data.devices) {
-      const dev = {
-        links: [], powered: false, broken: false, enabled: true,
-        compDeficit: 0, hold: 0, operatedBy: null,
-        fuelTimer: 0, fueled: true, charge: 0, growth: 0,
-        open: false, triggered: false, digProgress: 0, repairProgress: 0,
-      };
-      Object.assign(dev, o);
+    nextDevId = Number.isInteger(data.nextDevId) && data.nextDevId > 0 ? data.nextDevId : 1;
+    for (const dev of newDevices) {
       devices.push(dev);
       if (inGrid(dev.x, dev.y)) tiles[dev.y][dev.x].obj = dev;
       Blackboard.registerNode(dev);
       if (dev.kind === 'gas_vent') Blackboard.hazards.push({ x: dev.x, y: dev.y, kind: 'gas' });
     }
     for (const k in res) delete res[k];
-    Object.assign(res, data.res);
+    Object.assign(res, newRes);
     for (const m of data.digMarks || []) {
       if (inGrid(m.x, m.y) && tiles[m.y][m.x].t === 'dirt') {
         Blackboard.postDigMark(m.x, m.y);
