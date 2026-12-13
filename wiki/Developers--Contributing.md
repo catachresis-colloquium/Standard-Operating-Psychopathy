@@ -40,7 +40,31 @@ servers loopback-bound unless a reviewed design explicitly changes that.
 
 Pages live in `wiki/` in BerryWiki format: ordinary Markdown preceded by a
 hidden `<!-- berrywiki ... -->` metadata block. Keep ids unique, parents
-correct, tags meaningful and `_Sidebar.md` in step. Link to repository files
+correct, tags meaningful and `_Sidebar.md` in step. The proposed CI check
+(below) needs a maintainer with workflow permission to add it as
+`.github/workflows/wiki.yml`; it was not included in the initial wiki PR
+because the GitHub integration used to create that PR could not write workflow
+files.
+
+```yaml
+name: wiki
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    name: BerryWiki structure check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: metadatastician/berrywiki@0a8cb34d6211414dd0189bdc31c11f8b097a9005
+        with:
+          path: wiki
+          strict: 'true'
+```
+
+Link to repository files
 for detailed or fast-moving facts rather than copying them into multiple
 places. Do not publish directly to the GitHub Wiki without maintainer
 approval; review wiki changes through the repository like other files.

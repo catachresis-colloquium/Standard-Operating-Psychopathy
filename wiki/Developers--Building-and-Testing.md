@@ -66,5 +66,7 @@ not required for ordinary Rust-game iteration.
 ## Wiki
 
 Edit pages in `wiki/`, keep BerryWiki metadata ids unique, set each non-root
-page's parent, and update `_Sidebar.md`. CI runs the BerryWiki structure
-check. The Markdown remains usable without BerryWiki.
+page's parent, and update `_Sidebar.md`. Run `berrywiki check wiki` locally;
+the proposed CI workflow is recorded in [Contributing](Developers--Contributing)
+and needs a maintainer with workflow permission to land it. The Markdown
+remains usable without BerryWiki.

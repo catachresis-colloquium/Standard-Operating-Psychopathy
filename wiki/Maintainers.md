@@ -33,9 +33,11 @@ surfaces, not merely renaming package-manager commands.
 The repository has GitHub workflows for general tests, St Gabriel's ward
 checks, and the Creusot image. Ward jobs carry explicit `timeout-minutes`
 values appropriate to their work, including longer limits for proof jobs.
-This wiki adds a BerryWiki structure check over `wiki/`; it validates page
-metadata, parents, duplicate ids and links without making the pages depend on
-BerryWiki at read time.
+A BerryWiki structure check over `wiki/` should be added by a maintainer with
+workflow permission; the proposed workflow is recorded in
+[Contributing](Developers--Contributing). It validates page metadata, parents,
+duplicate ids and links without making the pages depend on BerryWiki at read
+time. Until that workflow lands, do not claim the check is running in CI.
 
 Do not enable additional quality scanners merely because a settings page
 offers them. Check overlap with CodeQL/Hypatia, supported languages, Actions
