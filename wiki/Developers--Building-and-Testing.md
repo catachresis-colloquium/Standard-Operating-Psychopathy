@@ -29,7 +29,7 @@ tools/run-ward-cutaway.sh
 cargo test --locked --offline --manifest-path crates/sop-cutaway/Cargo.toml
 ```
 
-The cutaway route is Linux/X11 and uses Rust 1.99.1 in the documented setup.
+The first-shift crate declares Rust 1.89+. The cutaway route is Linux/X11 and uses Rust 1.99.1 in the documented setup; its manifest does not itself declare a `rust-version`.
 
 ## Elixir/OTP seats
 
@@ -40,8 +40,23 @@ mix test --warnings-as-errors
 iex -S mix
 ```
 
-Elixir 1.18 / OTP 27 is the tested combination and there are no Hex
-dependencies.
+`server/mix.exs` declares Elixir `~> 1.16` and no Hex dependencies. CI tests Elixir 1.18.6 / OTP 27.3.4.21.
+
+## Verification: Creusot and other provers
+
+The ward workflow runs the Creusot executable control, and the Creusot-image
+workflow runs the full route in the pinned prover image:
+
+```sh
+verification/creusot/check.sh --test-only
+verification/creusot/check.sh
+```
+
+The full route requires `cargo-creusot` 0.15.0 with its matching nightly and
+provers, as installed by `.github/workflows/ward.yml`; it is not part of an
+ordinary Rust build. Idris 2, Agda, Rocq and Lean checks also live under
+`verification/` and the ward workflow. There is no Haskell or ReScript in
+this repository, and the JavaScript runtime is Bun, not Deno.
 
 ## Sektor 4 and JavaScript tools
 
