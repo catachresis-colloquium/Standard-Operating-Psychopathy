@@ -1,17 +1,20 @@
-Copyright (c) 2026 the Standard Operating Psychopathy contributors.
+Standard Operating Psychopathy is a joint work by Joshua Jewell, taking the
+lead, and Jonathan Jewell, in reserve.
 
-Licence intent in this repository is currently per-file and inconsistent:
-several code files carry `SPDX-License-Identifier: MPL-2.0`, several documents
-carry `SPDX-License-Identifier: CC-BY-SA-4.0`, and `package.json` says
-`"private": true` with `"license": "UNLICENSED"`.
+Licensing policy
+----------------
 
-Where a file carries an SPDX identifier, that identifier is the stated intent
-for that file. Files without an SPDX identifier have no licence granted by
-this notice; all rights are reserved for them unless a separate written
-agreement says otherwise.
+- Code is licensed under the Mozilla Public License, version 2.0
+  (`SPDX-License-Identifier: MPL-2.0`).
+- Documents are licensed under the Creative Commons
+  Attribution-ShareAlike 4.0 International licence
+  (`SPDX-License-Identifier: CC-BY-SA-4.0`).
 
-Decision still required: maintainers must reconcile MPL-2.0 code, CC-BY-SA-4.0
-documents/assets and the UNLICENSED package metadata into one recorded
-licensing policy, and include the full licence texts or canonical references.
-Until then, do not treat public visibility as blanket permission to reuse
-the work.
+Where a file carries its own SPDX licence identifier, that identifier
+governs that file. Third-party material remains under its own licence
+terms where stated.
+
+Canonical licence references are recorded in `LICENSES/MPL-2.0.txt` and
+`LICENSES/CC-BY-SA-4.0.txt`. The `private: true` field in `package.json`
+is a publication guard against accidental package-registry publication;
+it is not a licence restriction and does not alter the terms above.

@@ -18,9 +18,10 @@ Work on a branch and open a pull request; do not push directly to `main`.
   validate before committing state, escape HTML interpolations and allowlist
   enumerated values.
 - Do not commit secrets or real player data.
-- Licence: see `LICENSE`. Contributions are accepted only on terms the
-  maintainers explicitly agree; opening a pull request does not itself grant
-  a licence to reuse the project.
+- Licence: code MPL-2.0, documents CC-BY-SA-4.0; see `LICENSE` and
+  `LICENSES/`. The project is recorded as a joint work by Joshua Jewell
+  (taking the lead) and Jonathan Jewell (in reserve). Add the matching
+  SPDX identifier to new files where the file format allows it.
 
 ## Design boundaries
 

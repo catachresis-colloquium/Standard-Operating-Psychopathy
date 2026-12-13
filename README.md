@@ -380,3 +380,10 @@ for the original failures. To repeat the boarding regression, run
 ![Rain across the brick wings of St Leonard of Noblac, with one amber window in the old chapel](docs/media/st-leonard-of-noblac.jpg)
 
 *St Leonard of Noblac at dusk. Concept art for the prison.*
+
+## Licence and authorship
+
+Standard Operating Psychopathy is a joint work by **Joshua Jewell**
+(taking the lead) and **Jonathan Jewell** (in reserve). Code is licensed
+under MPL-2.0 and documents under CC-BY-SA-4.0; see [`LICENSE`](LICENSE)
+and the canonical references in [`LICENSES/`](LICENSES/).
