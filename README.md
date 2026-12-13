@@ -147,7 +147,7 @@ cargo run --locked --offline -- --frames d < examples/no-tea.txt # one-seat fixt
 On Linux, run `cargo run --locked --offline -- --live-kitchen` and open the
 private link it shows on the terminal in a browser on the same machine. The
 bearer secret is deliberately kept out of stdout so redirected logs do not
-capture it; launchers receive it on an inherited descriptor instead. Search the biscuit
+capture it; launchers receive it through a private FIFO/file instead. Search the biscuit
 tin, take the key if you found it, and unlock the pantry. Stop with Ctrl+C.
 Keep the link private. This is an opt-in loopback-only Dennis rehearsal, not
 a LAN game, a second player, a recording, or a change to the OTP v1 port.

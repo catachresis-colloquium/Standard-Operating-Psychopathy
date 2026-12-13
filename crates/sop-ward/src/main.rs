@@ -356,7 +356,7 @@ fn main() -> io::Result<()> {
     let mut worker = false;
     let mut frames = None;
     let mut live_kitchen = false;
-    let mut launch_fd = None;
+    let mut launch_file: Option<std::path::PathBuf> = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -375,13 +375,15 @@ fn main() -> io::Result<()> {
             "--live-kitchen" if !demo && !worker && frames.is_none() && !live_kitchen => {
                 live_kitchen = true;
             }
-            "--launch-link-fd" if live_kitchen && launch_fd.is_none() => {
-                launch_fd = Some(
+            "--launch-link-file" if live_kitchen && launch_file.is_none() => {
+                launch_file = Some(
                     args.next()
-                        .and_then(|value| value.parse::<i32>().ok())
-                        .filter(|fd| *fd >= 3)
+                        .filter(|value| !value.is_empty())
+                        .map(std::path::PathBuf::from)
                         .ok_or_else(|| {
-                            io::Error::other("Use --launch-link-fd with a descriptor >= 3.")
+                            io::Error::other(
+                                "Use --launch-link-file with a private FIFO/file path.",
+                            )
                         })?,
                 );
             }
@@ -396,7 +398,7 @@ fn main() -> io::Result<()> {
     }
     let mut game = Session::new(opening);
     if live_kitchen {
-        return kitchen::run(game, launch_fd);
+        return kitchen::run(game, launch_file.as_deref());
     }
     if worker {
         return worker::run(&mut game, io::stdin().lock(), io::stdout().lock());
