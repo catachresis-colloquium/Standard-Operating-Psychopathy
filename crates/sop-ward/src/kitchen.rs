@@ -44,31 +44,27 @@ fn token() -> io::Result<String> {
 
 /// Hand the private link to the operator without putting the bearer secret
 /// in stdout, where shells, supervisors and CI commonly capture logs.
-/// A launcher may supply an inherited descriptor; direct runs use the tty.
-fn hand_off_private_link(origin: &str, secret: &str, launch_fd: Option<i32>) -> io::Result<()> {
+/// A launcher may supply a private FIFO/file it created (mode 0600 or a
+/// umask-077 scratch directory); direct runs use the tty. The file must
+/// already exist: this process never creates a world-readable link file,
+/// and no unsafe descriptor adoption is needed (the crate forbids unsafe).
+fn hand_off_private_link(
+    origin: &str,
+    secret: &str,
+    launch_file: Option<&std::path::Path>,
+) -> io::Result<()> {
     let line = format!("Open this private local URL: {origin}/#{secret}\n");
-    if let Some(fd) = launch_fd {
-        #[cfg(unix)]
-        {
-            use std::os::unix::io::FromRawFd;
-            // SAFETY: the launcher contract passes a writable descriptor it
-            // opened for this one line. ManuallyDrop leaves ownership there.
-            let mut pipe = std::mem::ManuallyDrop::new(unsafe { File::from_raw_fd(fd) });
-            pipe.write_all(line.as_bytes())?;
-            return pipe.flush();
-        }
-        #[cfg(not(unix))]
-        {
-            let _ = fd;
-            return Err(io::Error::other("launch descriptor is Unix-only"));
-        }
+    if let Some(path) = launch_file {
+        let mut pipe = std::fs::OpenOptions::new().write(true).open(path)?;
+        pipe.write_all(line.as_bytes())?;
+        return pipe.flush();
     }
     let mut tty = std::fs::OpenOptions::new().write(true).open("/dev/tty")?;
     tty.write_all(line.as_bytes())?;
     tty.flush()
 }
 
-pub fn run(mut game: Session, launch_fd: Option<i32>) -> io::Result<()> {
+pub fn run(mut game: Session, launch_file: Option<&std::path::Path>) -> io::Result<()> {
     let secret = token()?;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
     let host = listener.local_addr()?.to_string();
@@ -77,7 +73,7 @@ pub fn run(mut game: Session, launch_fd: Option<i32>) -> io::Result<()> {
     }
     let auth = format!("Bearer {secret}");
     let origin = format!("http://{host}");
-    hand_off_private_link(&origin, &secret, launch_fd)?;
+    hand_off_private_link(&origin, &secret, launch_file)?;
     println!("Live kitchen ready on loopback. Private link handed off separately.");
     io::stdout().flush()?;
     for connection in listener.incoming() {

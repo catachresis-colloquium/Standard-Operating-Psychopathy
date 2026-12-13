@@ -2,25 +2,34 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
-const { createInterface } = require('node:readline');
 const { join } = require('node:path');
-const { readFileSync } = require('node:fs');
+const { mkdtempSync, readFileSync, writeFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
 const mountKitchen = require('../crates/sop-ward/src/kitchen.js');
 
 async function start(args, children) {
+  // Private launch file (0600 in a fresh temp dir): the bearer link must
+  // travel here, never on stdout. The binary requires it to pre-exist.
+  const launchFile = join(mkdtempSync(join(tmpdir(), 'sop-kitchen-')), 'launch');
+  writeFileSync(launchFile, '', { mode: 0o600 });
   const child = spawn(join(__dirname, '../target/debug/sop-ward'),
-    ['--live-kitchen', '--launch-link-fd', '3', ...args],
-    { stdio: ['ignore', 'pipe', 'inherit', 'pipe'] });
+    ['--live-kitchen', '--launch-link-file', launchFile, ...args],
+    { stdio: ['ignore', 'pipe', 'inherit'] });
   children.push(child);
   let stdout = '';
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', chunk => { stdout += chunk; });
-  const lines = createInterface({ input: child.stdio[3] });
   const line = await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(Error('local rehearsal start timed out')), 3000);
-    lines.once('line', value => { clearTimeout(timer); resolve(value); });
-    child.once('error', error => { clearTimeout(timer); reject(error); });
-    child.once('exit', code => { clearTimeout(timer); reject(Error('rehearsal exited: ' + code)); });
+    const deadline = Date.now() + 3000;
+    const poll = () => {
+      const value = readFileSync(launchFile, 'utf8').trim();
+      if (value) resolve(value);
+      else if (Date.now() > deadline) reject(Error('local rehearsal start timed out'));
+      else setTimeout(poll, 25);
+    };
+    poll();
+    child.once('error', error => { reject(error); });
+    child.once('exit', code => { reject(Error('rehearsal exited: ' + code)); });
   });
   const link = new URL(line.match(/http:\/\/127\.0\.0\.1:\d+\/#[a-f0-9]{48}$/)[0]);
   await new Promise(resolve => setTimeout(resolve, 25));
