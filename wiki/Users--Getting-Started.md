@@ -32,6 +32,8 @@ cargo run --locked --offline -- --demo --drawer
 
 ## First household shift
 
+This crate requires Rust 1.89 or newer.
+
 ```sh
 cargo run --locked --manifest-path crates/sop-parish/Cargo.toml -- --first-shift
 ```
@@ -69,4 +71,7 @@ tools/run-ward-cutaway.sh
 ```
 
 Press W to walk, S to search the biscuit tin when offered, and T to take the
-key after finding it. Escape closes the window and Rust session.
+key after finding it. E takes Dennis through the entrance onto the grounds;
+arrow keys move there and P switches between plan and isometric views.
+Return to the ochre entrance and press E to re-enter. Escape closes the
+window and Rust session.
