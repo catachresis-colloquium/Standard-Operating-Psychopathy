@@ -1,4 +1,7 @@
-use crate::{App, Location};
+use crate::{
+    App, Location,
+    residents::{Household, Resident},
+};
 use sop_parish::Hex;
 
 pub(crate) const SAMS: Hex = (1, 0);
@@ -34,6 +37,7 @@ enum Assignment {
 
 #[derive(Default)]
 pub(crate) struct Shift {
+    pub(crate) household: Household,
     tick: u8,
     incident_possible: bool,
     away_steps: u8,
@@ -101,11 +105,14 @@ impl Shift {
         self.away_steps = 0;
     }
 
-    fn advance(&mut self, outside: bool) {
+    pub(crate) fn advance(&mut self, outside: bool) {
         if outside {
             self.away_steps = (self.away_steps + 1).min(10);
         }
         self.tick = (self.tick + 1).min(LAST_BELL);
+        if self.fire() != Fire::Quiet {
+            self.household.animate(crate::residents::DURATION);
+        }
     }
 
     fn urn_ready(&self) -> u8 {
@@ -115,20 +122,23 @@ impl Shift {
         }
     }
 
-    pub(crate) fn dennis_room(&self) -> Location {
-        if self.tick == 0 {
-            Location::Dayroom
-        } else {
-            Location::Kitchen
-        }
+    pub(crate) fn resident_room(&self, resident: Resident) -> Location {
+        let scheduled = match resident {
+            Resident::Dennis if self.tick > 0 => Location::Kitchen,
+            Resident::Margaret
+                if self.assignment == Assignment::Cups && (1..3).contains(&self.tick) =>
+            {
+                Location::Kitchen
+            }
+            _ => Location::Dayroom,
+        };
+        self.household.room(resident, scheduled)
     }
-
+    pub(crate) fn dennis_room(&self) -> Location {
+        self.resident_room(Resident::Dennis)
+    }
     pub(crate) fn margaret_room(&self) -> Location {
-        if self.assignment == Assignment::Cups && (1..3).contains(&self.tick) {
-            Location::Kitchen
-        } else {
-            Location::Dayroom
-        }
+        self.resident_room(Resident::Margaret)
     }
 
     pub(crate) fn kitchen_scene(&self) -> &'static str {
@@ -214,6 +224,14 @@ impl Shift {
     }
 
     pub(crate) fn valid_place(&self, place: Location, scout: Hex) -> bool {
+        if (self.household.seat.is_some() || self.household.crossing.is_some())
+            && place != Location::Parish
+        {
+            return false;
+        }
+        if self.fire() != Fire::Quiet && self.household.crossing.is_some() {
+            return false;
+        }
         if self.tick == 0 && place != Location::Dayroom {
             return false;
         }
@@ -309,6 +327,7 @@ impl Shift {
             return None;
         }
         Some(Self {
+            household: Household::default(),
             tick,
             incident_possible: incident == 1,
             away_steps,
@@ -342,6 +361,9 @@ impl App {
     pub(crate) fn act(&mut self, action: Action) {
         use Action::*;
         let Some(s) = &mut self.shift else { return };
+        if s.household.seat.is_some() {
+            return;
+        }
         if s.ended {
             if matches!(action, Again) {
                 *self = App::first_shift();

@@ -13,7 +13,7 @@ impl Frame {
         self.text(x - 25, y + 13, name, 1, INK);
     }
 
-    fn hospital(&mut self, x: i32, y: i32, fire: Fire) {
+    pub(super) fn hospital(&mut self, x: i32, y: i32, fire: Fire) {
         self.rect(x, y, 294, 108, 0xb6c5bf);
         self.rect(x, y + 81, 294, 27, 0x909e84);
         for (i, height) in [38, 49, 57, 43, 35].into_iter().enumerate() {
@@ -190,6 +190,7 @@ impl Frame {
             1,
             INK,
         );
+        self.text(x, 598, "F2  Dennis    F3  Margaret", 1, INK);
         self.text(x, 574, "Space  Linger    Esc  Save and quit", 1, INK);
         self.rect(0, 698, W as i32, 42, INK);
         self.text(16, 705, s.cue(app.location, app.survey.scout), 1, PAPER);

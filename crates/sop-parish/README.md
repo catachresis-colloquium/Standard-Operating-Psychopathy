@@ -77,3 +77,9 @@ Run the same binary with `--first-shift` for the local household playtest. Linux
 4. Some mornings can have a kitchen incident if the scout spends too many turns outside. Look at the horizon for smoke or flames. Returning earlier can preserve the building. A later return can leave a wing or the whole hospital burning. In that case the gate leads to the outdoor muster point. Speak to residents there and sign the handover. **N** starts another morning after signing.
 
 For a display-free rehearsal, use `--shift-replay` with one command per line. For example, send `cups`, `gate`, `gate`, `walk 1 0`, `collect`, `page`, `quit` to the first process. In a new process use `walk 0 0`, `gate`, `bench`, `margaret`, `kitchen`, `dennis`, `kitchen`, `finish`, `page`, `quit`. The window and replay use the same clock, actions, renderer and save.
+
+### Follow the ward residents
+
+While the scout is outside, **F2** follows Dennis and **F3** follows Margaret. Press **W** to carry Dennis's tea tray or Margaret's enamel mug through the connecting doorway. One crossing takes ten game minutes. Switching seats is free, and **F1** returns to the scout at the same hex. An alarm sends the residents to muster. The scout learns what happened by asking on return.
+
+**Esc** saves the selected resident, both room positions and any unfinished crossing. Relaunch with `--first-shift` to pick up in mid-stride. Older first-shift saves open on the scout as before.

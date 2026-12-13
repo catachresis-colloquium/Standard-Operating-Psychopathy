@@ -106,32 +106,33 @@ fn a_second_writer_cannot_replace_an_active_profile() {
     assert_eq!(fs::read(p.file()).unwrap(), before);
 }
 
+fn play_shift(p: &Profile, script: &str) -> String {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_sop-parish"))
+        .arg("--shift-replay")
+        .env("XDG_STATE_HOME", &p.0)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(script.as_bytes())
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success(), "{:?}", out.stderr);
+    String::from_utf8(out.stdout).unwrap()
+}
+
 #[test]
 fn quitting_at_sams_and_during_a_fire_matches_uninterrupted_play() {
-    fn play(p: &Profile, script: &str) -> String {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_sop-parish"))
-            .arg("--shift-replay")
-            .env("XDG_STATE_HOME", &p.0)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
-        child
-            .stdin
-            .take()
-            .unwrap()
-            .write_all(script.as_bytes())
-            .unwrap();
-        let out = child.wait_with_output().unwrap();
-        assert!(out.status.success(), "{:?}", out.stderr);
-        String::from_utf8(out.stdout).unwrap()
-    }
     let p = Profile::new();
     let continuous = Profile::new();
     let file = |p: &Profile| p.0.join("st-gabriels-parish/first-shift.save");
-    play(&p, "quit\n");
-    play(&continuous, "quit\n");
+    play_shift(&p, "quit\n");
+    play_shift(&continuous, "quit\n");
     // Force the optional incident for this test only. Both profiles start with the same roll.
     let seed = fs::read_to_string(file(&p)).unwrap();
     let (_, survey) = seed.split_once('\n').unwrap();
@@ -142,17 +143,17 @@ fn quitting_at_sams_and_during_a_fire_matches_uninterrupted_play() {
     for root in [&p, &continuous] {
         fs::write(file(root), &seed).unwrap();
     }
-    play(&continuous, &format!("{start}{linger}{home}"));
-    play(&p, &format!("{start}quit\n"));
+    play_shift(&continuous, &format!("{start}{linger}{home}"));
+    play_shift(&p, &format!("{start}quit\n"));
     let saved = fs::read(file(&p)).unwrap();
-    let page = play(&p, "page\nquit\n");
+    let page = play_shift(&p, "page\nquit\n");
     assert!(page.contains("08:40 Parish (1, 0)"));
     assert!(page.contains("Tea collected at Sam's"));
     assert!(!page.contains("Dennis:"));
     assert_eq!(saved, fs::read(file(&p)).unwrap());
-    let page = play(&p, &format!("{linger}page\nquit\n"));
+    let page = play_shift(&p, &format!("{linger}page\nquit\n"));
     assert!(page.contains("One wing is burning"));
-    let page = play(&p, home);
+    let page = play_shift(&p, home);
     assert!(page.contains("hospital is lost"));
     assert!(page.contains("Shift handed over"));
     assert!(page.contains("rang the bell"));
@@ -162,4 +163,42 @@ fn quitting_at_sams_and_during_a_fire_matches_uninterrupted_play() {
         fs::read(file(&continuous)).unwrap()
     );
     assert!(!p.file().exists());
+}
+
+#[test]
+fn switch_walk_quit_mid_stride_and_resume_from_an_older_shift() {
+    let p = Profile::new();
+    let save = p.0.join("st-gabriels-parish/first-shift.save");
+    play_shift(&p, "gate\ngate\nwalk 1 0\nmark 4 5 7 8\nquit\n");
+    let legacy = fs::read_to_string(&save)
+        .unwrap()
+        .lines()
+        .filter(|s| !s.starts_with("RESIDENTS/"))
+        .collect::<Vec<_>>()
+        .join("\n")
+        + "\n";
+    fs::write(&save, legacy).unwrap();
+    play_shift(
+        &p,
+        "seat dennis\ncross\nanimate 900\ncross\nseat margaret\ncross\nquit\n",
+    );
+    let saved = fs::read_to_string(&save).unwrap();
+    assert!(saved.contains("\nRESIDENTS/1 Margaret kitchen - Dennis 900\n"));
+    assert!(saved.contains("\nparish 1 0\n10\n"));
+    // Scout-only inputs cannot leak notes or change the map while acting as Margaret.
+    play_shift(&p, "walk 0 0\nmark 2 2 3 3\ngate\ncollect\ndennis\nquit\n");
+    assert_eq!(fs::read_to_string(&save).unwrap(), saved);
+    let out = play_shift(
+        &p,
+        "seat dennis\nanimate 1500\npage\nseat margaret\ncross\nanimate 2400\npage\nseat scout\npage\nquit\n",
+    );
+    assert!(out.contains("08:40 Dennis Dayroom"));
+    assert!(out.contains("08:50 Margaret Kitchen"));
+    assert!(out.contains("08:50 Parish (1, 0)"));
+    assert!(!out.contains("Dennis:"));
+    assert!(
+        fs::read_to_string(&save)
+            .unwrap()
+            .ends_with("4 5 7 8\nEND\n")
+    );
 }

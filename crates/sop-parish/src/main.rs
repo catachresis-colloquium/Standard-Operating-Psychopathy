@@ -1,6 +1,7 @@
 mod progress;
 mod render;
 mod replay;
+mod residents;
 mod shift;
 mod threshold;
 use minifb::{Key, KeyRepeat, MouseButton, MouseMode, Window, WindowOptions};
@@ -66,7 +67,8 @@ impl App {
         )
     }
     fn draw_segment(&mut self, a: Point, b: Point) {
-        if self.shift_done() || self.location != Location::Parish {
+        if self.resident_seat().is_some() || self.shift_done() || self.location != Location::Parish
+        {
             return;
         }
         if self.ink.add(a, b) {
@@ -77,7 +79,8 @@ impl App {
         }
     }
     fn move_at(&mut self, p: (f32, f32)) {
-        if self.shift_done() || self.location != Location::Parish {
+        if self.resident_seat().is_some() || self.shift_done() || self.location != Location::Parish
+        {
             return;
         }
         if let Some(h) = pick(p.0, p.1) {
@@ -163,11 +166,39 @@ fn play_window(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let mut prev = None;
     let mut last_ink = None;
     let mut left_down = false;
+    let mut last_frame = std::time::Instant::now();
     while window.is_open() && !window.is_key_down(Key::Escape) {
+        let now = std::time::Instant::now();
+        if let Some(s) = &mut app.shift {
+            s.household
+                .animate(now.duration_since(last_frame).as_millis().min(100) as u16);
+        }
+        last_frame = now;
         let mouse = window.get_mouse_pos(MouseMode::Discard);
         let cursor = mouse.filter(|p| p.0 < EDGE as f32 && p.1 >= 68. && p.1 < 698.);
         for key in window.get_keys_pressed(KeyRepeat::No) {
             if app.shift.is_some() {
+                use residents::Resident;
+                match key {
+                    Key::F1 | Key::F2 | Key::F3 => {
+                        app.select_seat(match key {
+                            Key::F2 => Some(Resident::Dennis),
+                            Key::F3 => Some(Resident::Margaret),
+                            _ => None,
+                        });
+                        prev = None;
+                        last_ink = None;
+                        left_down = window.get_mouse_down(MouseButton::Left);
+                        continue;
+                    }
+                    _ if app.resident_seat().is_some() => {
+                        if key == Key::W {
+                            app.walk_resident();
+                        }
+                        continue;
+                    }
+                    _ => {}
+                }
                 use shift::Action::*;
                 let action = match key {
                     Key::Key1 => Some(Company),
@@ -225,6 +256,14 @@ fn play_window(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
                 Key::Minus => app.magnify(-10, (388., 380.)),
                 _ => {}
             }
+        }
+        if app.resident_seat().is_some() {
+            prev = None;
+            last_ink = None;
+            left_down = window.get_mouse_down(MouseButton::Left);
+            frame.draw(app);
+            window.update_with_buffer(&frame.0, W, H)?;
+            continue;
         }
         if app.location != Location::Parish {
             let left = window.get_mouse_down(MouseButton::Left);
