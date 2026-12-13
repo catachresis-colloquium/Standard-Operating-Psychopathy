@@ -14,6 +14,20 @@ pub(crate) fn play(app: &mut App, input: impl BufRead) -> Result<(), Box<dyn Err
         let words: Vec<_> = line.split_whitespace().collect();
         use crate::shift::Action::*;
         match words.as_slice() {
+            ["seat", "dennis"] => app.select_seat(Some(crate::residents::Resident::Dennis)),
+            ["seat", "margaret"] => app.select_seat(Some(crate::residents::Resident::Margaret)),
+            ["seat", "scout"] => app.select_seat(None),
+            ["cross"] => app.walk_resident(),
+            ["animate", ms] => {
+                if let Some(s) = &mut app.shift {
+                    s.household.animate(ms.parse()?);
+                }
+            }
+            ["page"] if app.resident_seat().is_some() => {
+                let s = app.shift.as_ref().unwrap();
+                let r = app.resident_seat().unwrap();
+                println!("{} {} {:?}", s.clock(), r.name(), s.resident_room(r));
+            }
             ["company"] => app.act(Company),
             ["cups"] => app.act(Cups),
             ["wait"] => app.act(Wait),

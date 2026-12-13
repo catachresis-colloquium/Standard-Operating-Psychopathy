@@ -56,6 +56,14 @@ impl Frame {
         }
     }
     pub fn draw(&mut self, app: &App) {
+        if let Some((s, r)) = app
+            .shift
+            .as_ref()
+            .and_then(|s| s.household.seat.map(|r| (s, r)))
+        {
+            self.resident_view(s, r);
+            return;
+        }
         if app.location != crate::Location::Parish {
             if let Some(s) = &app.shift {
                 self.shift_room(app, s)
@@ -251,6 +259,7 @@ impl Frame {
     }
 }
 mod first_shift;
+mod residents;
 mod ward;
 fn on(b: bool) -> &'static str {
     if b { "ON" } else { "OFF" }

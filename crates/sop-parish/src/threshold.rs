@@ -19,7 +19,7 @@ fn hits(p: (f32, f32), (x, y, w, h): (i32, i32, i32, i32)) -> bool {
 }
 impl App {
     pub(crate) fn use_gate(&mut self) {
-        if self.shift_done() {
+        if self.shift_done() || self.resident_seat().is_some() {
             return;
         }
         let (mut next, mut message) = match self.location {
@@ -43,6 +43,9 @@ impl App {
             self.time_passes();
         }
         if self.location == Location::Parish && next == Location::InnerDoor {
+            if let Some(s) = &mut self.shift {
+                s.household.animate(crate::residents::DURATION);
+            }
             self.arrived_home();
             if let Some(s) = &self.shift {
                 if s.fire() != crate::shift::Fire::Quiet {

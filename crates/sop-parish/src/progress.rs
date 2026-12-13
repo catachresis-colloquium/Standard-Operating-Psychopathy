@@ -42,6 +42,7 @@ fn write(app: &App, out: &mut File) -> io::Result<()> {
     };
     if let Some(shift) = &app.shift {
         writeln!(out, "{}", shift.record())?;
+        writeln!(out, "{}", shift.household.record())?;
     }
     writeln!(
         out,
@@ -60,7 +61,15 @@ fn write(app: &App, out: &mut File) -> io::Result<()> {
 fn decode(s: &str, first_shift: bool) -> Option<App> {
     let (shift, s) = if first_shift {
         let (line, rest) = s.split_once('\n')?;
-        (Some(crate::shift::Shift::decode(line)?), rest)
+        let mut shift = crate::shift::Shift::decode(line)?;
+        let rest = if rest.starts_with("RESIDENTS/") {
+            let (line, rest) = rest.split_once('\n')?;
+            shift.household = crate::residents::Household::decode(line)?;
+            rest
+        } else {
+            rest
+        };
+        (Some(shift), rest)
     } else {
         (None, s)
     };
