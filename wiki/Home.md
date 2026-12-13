@@ -21,6 +21,10 @@ they remain readable and editable without BerryWiki and can be mirrored to the
 GitHub Wiki. Repository source and design documents remain authoritative where
 this wiki summarises them.
 
+## About
+
+SOP is now centred on **The First Week at St Gabriel's**: Ward 4, the tea trolley that has not come, and what Margaret, Dennis and the other residents privately know, remember and can do. Playable routes include the Rust *No tea left* rehearsal, the native first household shift, an optional Linux/X11 cutaway and a loopback live-kitchen rehearsal, with local Elixir/OTP two-seat ordering. **Sektor 4** remains a separate German-language browser bunker prototype in the same repository; it is not the whole game, and SOP is no longer described by the older browser/CRT-terminal framing.
+
 ## Choose your audience
 
 | Audience | Start here | What it covers |
