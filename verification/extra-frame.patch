@@ -1,0 +1,9 @@
+--- a/crates/sop-ward/src/main.rs
++++ b/crates/sop-ward/src/main.rs
+@@ -445,4 +445,2 @@
+-                    if last_frame.as_ref() != Some(&current) {
+-                        emit_frame(&current, None);
+-                        last_frame = Some(current);
+-                    }
++                    emit_frame(&current, None);
++                    last_frame = Some(current);

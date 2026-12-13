@@ -88,7 +88,7 @@ function contentBox() {
       if (py > maxY) maxY = py;
     }
   }
-  if (!isFinite(minX)) return null;
+  if (!Number.isFinite(minX)) return null;
   return { minX, maxX, minY, maxY };
 }
 
@@ -293,7 +293,7 @@ addEventListener('keydown', (e) => {
 addEventListener('resize', draw);
 
 /* --- legend -------------------------------------------------------------- */
-function legend() {
+function renderLegend() {
   // Built from DOM nodes, not a markup string. Nothing here is user input,
   // but a legend that cannot execute markup is the better habit.
   const el = document.getElementById('legend');
@@ -338,6 +338,6 @@ function legend() {
 }
 
 SOP.World.generate();
-legend();
+renderLegend();
 draw();
 </script>

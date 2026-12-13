@@ -6,7 +6,7 @@ require('../sektor4/world.js');
 require('../sektor4/ai.js');
 
 const world = SOP.World;
-const ticks = parseInt(process.argv[2] || '4000', 10);
+const ticks = Number.parseInt(process.argv[2] || '4000', 10);
 
 world.generate();
 const traits = ['Pyromane', 'Paranoid', 'Befehlsfixiert'];
@@ -23,15 +23,16 @@ let nextQuakeTick = 600;
 /* a diligent Schichtleiter keeps 10 frontier dig marks in the Blackboard */
 function refillMarks() {
   const marks = world.Blackboard.digMarks.length;
-  let need = 10 - marks;
+  const need = 10 - marks;
+  if (need <= 0) return;
   const frontier = [];
-  for (let y = SOP.DIG_TOP; y < world.H - 1 && need > 0; y++) for (let x = 1; x < world.W - 1; x++) {
+  for (let y = SOP.DIG_TOP; y < world.H - 1; y++) for (let x = 1; x < world.W - 1; x++) {
     if (world.tiles[y][x].t !== 'dirt') continue;
     if ([[1,0],[-1,0],[0,1],[0,-1]].some(([dx, dy]) => world.tiles[y + dy][x + dx].t === 'empty' && !world.tiles[y + dy][x + dx].obj)) {
       frontier.push([x, y]);
     }
   }
-  while (need-- > 0 && frontier.length) {
+  for (let added = 0; added < need && frontier.length; added++) {
     const i = Math.floor(Math.random() * frontier.length);
     const [x, y] = frontier.splice(i, 1)[0];
     world.orderDig(x, y);

@@ -1,4 +1,4 @@
-//! Author-only input to verification/ums/runner.py. Run the rules, not a
+//! Author-only input to the Rust ward-preview verifier. Run the rules, not a
 //! transcript parser. A tick is an accepted command index; 0 is the opening.
 //! Rows are private observations, never a player feed or a save format.
 use sop_ward::Action::*;

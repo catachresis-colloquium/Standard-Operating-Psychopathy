@@ -2,12 +2,16 @@
    viewing or sharing. Inlines the two scripts the page depends on, so the
    result opens from disk with no server and no relative paths.
 
-   Usage: node tools/iso_preview.js [out.html] */
+   Usage: bun tools/iso_preview.js (add --stdout to redirect the HTML) */
 const fs = require('fs');
 const path = require('path');
 
 const root = path.join(__dirname, '..');
-const out = process.argv[2] || path.join(root, 'tools/iso.standalone.html');
+const out = path.join(root, 'tools/iso.standalone.html');
+const args = process.argv.slice(2);
+if (args.length > 1 || (args.length === 1 && args[0] !== '--stdout')) {
+  throw new Error('Usage: bun tools/iso_preview.js [--stdout]');
+}
 
 const page = fs.readFileSync(path.join(root, 'tools/iso.html'), 'utf8');
 const inline = (file) =>
@@ -21,5 +25,9 @@ if (standalone.includes('../sektor4/config.js') || standalone.includes('../sekto
   throw new Error('a script tag was left unresolved');
 }
 
-fs.writeFileSync(out, standalone);
-console.log(`${path.relative(root, out)} — ${(standalone.length / 1024).toFixed(1)} kB`);
+if (args.length) {
+  process.stdout.write(standalone);
+} else {
+  fs.writeFileSync(out, standalone);
+  console.log(`${path.relative(root, out)} — ${(standalone.length / 1024).toFixed(1)} kB`);
+}

@@ -120,19 +120,36 @@ fn frame_json(view: &View, response: Option<&str>) -> String {
         Affect::Uneasy => "uneasy",
         Affect::Relieved => "relieved",
     };
+    // All field names and strings in this closed schema are ASCII. Emit each
+    // object in JCS key order; preserve the order of actions and voices.
     format!(
-        "{{\"schema\":\"sop-seat-frame/1\",\"response\":{response},\"view\":{{\"seat\":\"{}\",\"next\":{},\"ready\":{},\"shared\":{{\"phase\":{},\"open\":{},\"cups\":{},\"tea\":{}}},\"cognition\":{{\"room\":\"{}\",\"pocket\":{},\"recall\":{recall},\"last_search\":{},\"board_occupied\":{board},\"last_read\":{},\"voices\":{voices},\"len_answer\":{len_answer}}},\"actions\":[{actions}],\"affect\":\"{affect}\"}}}}",
-        seat_name(view.seat),
-        view.next,
-        view.ready,
-        shared.phase,
-        shared.open,
-        shared.cups,
-        shared.tea,
-        room_name(mind.room),
-        mind.pocket,
-        option_finding_json(mind.last_search),
-        option_finding_json(mind.last_read),
+        concat!(
+            r#"{{"response":{response},"schema":"sop-seat-frame/1","view":{{"#,
+            r#""actions":[{actions}],"affect":"{affect}","cognition":{{"#,
+            r#""board_occupied":{board},"last_read":{read},"last_search":{search},"#,
+            r#""len_answer":{answer},"pocket":{pocket},"recall":{recall},"#,
+            r#""room":"{room}","voices":{voices}}},"next":{next},"ready":{ready},"#,
+            r#""seat":"{seat}","shared":{{"cups":{cups},"open":{open},"#,
+            r#""phase":{phase},"tea":{tea}}}}}}}"#,
+        ),
+        response = response,
+        actions = actions,
+        affect = affect,
+        board = board,
+        read = option_finding_json(mind.last_read),
+        search = option_finding_json(mind.last_search),
+        answer = len_answer,
+        pocket = mind.pocket,
+        recall = recall,
+        room = room_name(mind.room),
+        voices = voices,
+        next = view.next,
+        ready = view.ready,
+        seat = seat_name(view.seat),
+        cups = shared.cups,
+        open = shared.open,
+        phase = shared.phase,
+        tea = shared.tea,
     )
 }
 
