@@ -4,23 +4,19 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { Script } = require('node:vm');
 const { JSDOM } = require('jsdom');
 
 const root = path.join(__dirname, '..');
 const page = fs.readFileSync(path.join(__dirname, 'ward_recording.html'), 'utf8');
 const fixture = fs.readFileSync(path.join(root, 'crates/sop-ward/examples/dennis-recording.frames.jsonl'), 'utf8');
-const scripts = [...page.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
-assert.equal(scripts.length, 1, 'one local script, no remote bundles');
-const shell = page.replace(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/gi, '');
-const dom = new JSDOM(shell, { runScripts: 'dangerously', pretendToBeVisual: true });
+const dom = new JSDOM(page, { runScripts: 'outside-only', pretendToBeVisual: true });
 const { window } = dom;
+const scripts = window.document.scripts;
+assert.equal(scripts.length, 1, 'expected one recording viewer script');
+assert.equal(scripts[0].hasAttribute('src'), false, 'the viewer script must be inline');
+const viewerSource = scripts[0].textContent;
 let fills = 0;
-function runScript(w, code) {
-  const el = w.document.createElement('script');
-  el.textContent = code;
-  w.document.body.appendChild(el);
-  el.remove();
-}
 const ctx = new Proxy({}, {
   get(_target, key) {
     if (key === 'fillRect') return () => { fills++; };
@@ -31,7 +27,7 @@ const ctx = new Proxy({}, {
 });
 window.HTMLCanvasElement.prototype.getContext = () => ctx;
 window.HTMLCanvasElement.prototype.getBoundingClientRect = () => ({ width: 760, height: 500 });
-runScript(window, scripts[0]);
+new Script(viewerSource, { filename: 'ward_recording.html' }).runInContext(dom.getInternalVMContext());
 
 const recording = window.WardRecording;
 recording.loadRecording(fixture);
@@ -75,7 +71,7 @@ recording.loadRecording(`${JSON.stringify(JSON.parse(fixture.split('\n')[0]))}\n
 assert.match(window.document.getElementById('error').textContent, /exactly one seat/);
 
 if (!/Author\/review recording, not a player screen/.test(page)) throw new Error('review-only warning missing');
-const code = scripts[0].replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+const code = viewerSource.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 for (const bad of ['Session', 'journal', 'sighting_count', 'host_tick', 'innerHTML', 'ev' + 'al(']) {
   if (code.includes(bad)) throw new Error(`renderer contains forbidden source/metadata: ${bad}`);
 }

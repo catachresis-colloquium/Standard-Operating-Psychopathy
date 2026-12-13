@@ -34,6 +34,23 @@ pub fn advance(phase: u8, margaret: bool, dennis: bool) -> u8 {
     }
 }
 
+/// The two authored layers connected by the St Gabriel's entrance.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SiteLayer {
+    Grounds,
+    WardCutaway,
+}
+
+/// Crossing the authored doorway changes layers in both directions.
+#[cfg_attr(creusot, ensures(layer == SiteLayer::Grounds ==> result == SiteLayer::WardCutaway))]
+#[cfg_attr(creusot, ensures(layer == SiteLayer::WardCutaway ==> result == SiteLayer::Grounds))]
+pub fn traverse_site_door(layer: SiteLayer) -> SiteLayer {
+    match layer {
+        SiteLayer::Grounds => SiteLayer::WardCutaway,
+        SiteLayer::WardCutaway => SiteLayer::Grounds,
+    }
+}
+
 /// Count distinct observation tickets for this *pair*, never confidence.
 #[cfg_attr(creusot, ensures(a@ == b@ ==> result@ == 1))]
 #[cfg_attr(creusot, ensures(a@ != b@ ==> result@ == 2))]
@@ -63,5 +80,17 @@ mod tests {
             assert_eq!(sightings(id, id), 1);
             assert_eq!(sightings(id, !id), 2);
         }
+    }
+
+    #[test]
+    fn the_site_door_connects_the_same_two_ends() {
+        assert_eq!(
+            traverse_site_door(SiteLayer::Grounds),
+            SiteLayer::WardCutaway
+        );
+        assert_eq!(
+            traverse_site_door(SiteLayer::WardCutaway),
+            SiteLayer::Grounds
+        );
     }
 }
