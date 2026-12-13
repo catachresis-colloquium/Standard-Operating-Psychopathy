@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 : "${GOSSAMER_SRC:?Set GOSSAMER_SRC to the pinned Gossamer checkout described in README.md}"
 interface="$GOSSAMER_SRC/src/interface"
 lib="$interface/ffi/zig-out/lib"
-test -r "$lib/libgossamer.so" || { echo 'Build the Gossamer shared library first.' >&2; exit 1; }
+[[ -r "$lib/libgossamer.so" ]] || { echo 'Build the Gossamer shared library first.' >&2; exit 1; }
 flags=$(pkg-config --cflags --libs gtk+-3.0 webkit2gtk-4.1)
 read -ra gtk <<< "${flags//-pthread/}"
 cargo build --release --locked --manifest-path crates/sop-parish/Cargo.toml --target-dir target
