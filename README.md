@@ -44,7 +44,7 @@ then runs the same direct shortcut. There is no local web server, game
 command string from the page or shared Gossamer IPC channel. The native
 game uses its own X11 window. Rebuilding the host is unnecessary when
 iterating on the Rust game. Run `tools/sop_launcher_test.sh` and, with the
-repository's Node dependencies installed, `node tools/sop_hub_test.js`
+repository's Bun dependencies installed, `bun tools/sop_hub_test.js`
 to exercise the shortcuts and preview without a desktop.
 
 The other builds run locally from the repository root.
@@ -145,7 +145,9 @@ cargo run --locked --offline -- --frames d < examples/no-tea.txt # one-seat fixt
 ## Try the live kitchen (local prototype)
 
 On Linux, run `cargo run --locked --offline -- --live-kitchen` and open the
-private link it prints in a browser on the same machine. Search the biscuit
+private link it shows on the terminal in a browser on the same machine. The
+bearer secret is deliberately kept out of stdout so redirected logs do not
+capture it; launchers receive it on an inherited descriptor instead. Search the biscuit
 tin, take the key if you found it, and unlock the pantry. Stop with Ctrl+C.
 Keep the link private. This is an opt-in loopback-only Dennis rehearsal, not
 a LAN game, a second player, a recording, or a change to the OTP v1 port.

@@ -6,7 +6,7 @@ function mountKitchen(window) {
   const token = window.location.hash.slice(1);
   window.history.replaceState(null, '', '/');
   if (!/^[a-f0-9]{48}$/.test(token)) {
-    id('status').textContent = 'Open the private link printed by the local rehearsal.';
+    id('status').textContent = 'Open the private link handed off by the local rehearsal.';
     return;
   }
 

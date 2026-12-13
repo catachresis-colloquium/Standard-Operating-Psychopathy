@@ -5,6 +5,11 @@ window.SOP = window.SOP || {};
 
 SOP.UI = (() => {
   const $ = id => document.getElementById(id);
+  // Save files are untrusted input. Every save-derived string is escaped
+  // before it reaches an innerHTML panel; panels build text, not markup.
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[ch]));
 
   const el = {
     sysPower: $('sys-power'),
@@ -28,14 +33,14 @@ SOP.UI = (() => {
   /* ---------------- EVENT LOG ---------------- */
   /**
    * Prepend a day-stamped message to the display, retaining at most 70 entries.
-   * msg is inserted as HTML; cls selects the l-* CSS class and defaults to ok.
+   * msg is escaped text; cls is whitelisted to an l-* CSS class.
    */
   function log(msg, cls) {
     const day = SOP.Main ? SOP.Main.day() : 0;
-    logLines.push({ msg, cls: cls || 'ok', day });
+    logLines.push({ msg, cls: ['ok', 'alert', 'wire', 'dim'].includes(cls) ? cls : 'ok', day });
     if (logLines.length > 70) logLines.shift();
     el.log.innerHTML = logLines.map(l =>
-      `<div class="l-${l.cls}"><span class="t">T${l.day}</span> ${l.msg}</div>`
+      `<div class="l-${l.cls}"><span class="t">T${esc(l.day)}</span> ${esc(l.msg)}</div>`
     ).reverse().join('');
   }
 
@@ -69,8 +74,8 @@ SOP.UI = (() => {
     for (const kind of SOP.BUILDABLE) {
       const d = SOP.OBJ[kind];
       const w = d.watts ? `${d.watts < 0 ? '+' : '−'}${Math.abs(d.watts)}W` : '·';
-      html += `<button class="build-item" data-kind="${kind}" title="${d.hint}">
-        <span class="ico">${d.icon}</span>${d.label}<span class="watt">${w}</span></button>`;
+      html += `<button class="build-item" data-kind="${esc(kind)}" title="${esc(d.hint)}">
+        <span class="ico">${esc(d.icon)}</span>${esc(d.label)}<span class="watt">${esc(w)}</span></button>`;
     }
     html += `<button class="build-item" data-kind="wall" title="Betonwand. Blockiert Gas und Wege.">
         <span class="ico">▬</span>WAND<span class="watt">−4B</span></button>`;
@@ -144,15 +149,15 @@ SOP.UI = (() => {
     if (!selected || selected.dead) {
       el.inspector.innerHTML = `<div class="panel-title">SUBJEKT-INSPEKTOR</div>
         <div class="empty">${selected && selected.dead
-          ? selected.name + ' AUSGEFALLEN (' + selected.deadCause + '). AKTE GESCHLOSSEN.'
+          ? esc(selected.name) + ' AUSGEFALLEN (' + esc(selected.deadCause) + '). AKTE GESCHLOSSEN.'
           : 'Subjekt im Raster anklicken, um affektive und konative Ströme zu überwachen.'}</div>`;
       return;
     }
     if (selected.away) {
       el.inspector.innerHTML = `
         <div class="panel-title">SUBJEKT-INSPEKTOR</div>
-        <div class="kv"><span class="k">ID</span><span>${selected.name}</span></div>
-        <div class="kv"><span class="k">PROFIL</span><span>${selected.trait}</span></div>
+        <div class="kv"><span class="k">ID</span><span>${esc(selected.name)}</span></div>
+        <div class="kv"><span class="k">PROFIL</span><span>${esc(selected.trait)}</span></div>
         <div class="directive-line"><span class="directive blink">AUSSERHAUS — OBERFLÄCHE</span>
         <div style="color: var(--text-dim); font-size:11px; margin-top:4px">Signal schwach. Kein konativer Strom verfügbar.</div></div>`;
       return;
@@ -168,16 +173,16 @@ SOP.UI = (() => {
     const act = selected.currentAction;
     el.inspector.innerHTML = `
       <div class="panel-title">SUBJEKT-INSPEKTOR</div>
-      <div class="kv"><span class="k">ID</span><span>${selected.name}</span></div>
-      <div class="kv"><span class="k">PROFIL</span><span>${selected.trait}</span></div>
+      <div class="kv"><span class="k">ID</span><span>${esc(selected.name)}</span></div>
+      <div class="kv"><span class="k">PROFIL</span><span>${esc(selected.trait)}</span></div>
       <div class="kv"><span class="k">VITAL</span><span>${selected.hp.toFixed(0)} / 100</span></div>
       <div style="color: var(--text-dim); margin-top:8px">// AFFEKTIVER ZUSTAND</div>
       ${bars}
       <div class="directive-line">
         <div style="color: var(--text-dim)">// KONATIVER PROZESSOR</div>
-        <div>DIREKTIVE: <span class="directive"><strong>${act.name}</strong></span></div>
+        <div>DIREKTIVE: <span class="directive"><strong>${esc(act.name)}</strong></span></div>
         <div class="kv"><span class="k">NUTZWERT</span><span>${act.score.toFixed(1)}</span></div>
-        <div class="kv"><span class="k">GEDANKE</span><span>„${selected.thought}"</span></div>
+        <div class="kv"><span class="k">GEDANKE</span><span>„${esc(selected.thought)}"</span></div>
       </div>`;
   }
 
@@ -211,7 +216,7 @@ SOP.UI = (() => {
     const def = SOP.OBJ[dev.kind];
     let html = `
       <div class="panel-title">${dev.kind === 'airlock' ? 'SCHLEUSEN-STEUERUNG' : 'KNOTEN-INSPEKTOR'}</div>
-      <div class="kv"><span class="k">TYP</span><span>${def.label}</span></div>
+      <div class="kv"><span class="k">TYP</span><span>${esc(def.label)}</span></div>
       <div class="kv"><span class="k">LAST</span><span>${def.watts ? (def.watts < 0 ? '−' + Math.abs(def.watts) + ' W (ERZEUGER)' : '+' + def.watts + ' W') : 'PASSIV'}</span></div>
       <div class="kv"><span class="k">STATUS</span><span style="color:${dev.broken ? 'var(--alert)' : dev.powered ? 'var(--ok)' : 'var(--text-dim)'}">${dev.broken ? 'DEFEKT' : dev.powered ? 'AKTIV' : 'OHNE STROM'}</span></div>
       <div class="kv"><span class="k">SCHALTER</span><span>${dev.enabled === false ? 'AUS' : 'EIN'}</span></div>
@@ -227,14 +232,14 @@ SOP.UI = (() => {
       if (away.length) {
         for (const i of away) {
           const eta = Math.max(0, Math.round((i.away.returnTick - (ticksNow || 0)) * SOP.TICK_MS / 1000));
-          html += `<div class="kv"><span class="k">${i.name}</span><span class="blink">AUSSERHAUS · ~${eta} S</span></div>`;
+          html += `<div class="kv"><span class="k">${esc(i.name)}</span><span class="blink">AUSSERHAUS · ~${eta} S</span></div>`;
         }
       }
       if (candidates.length) {
         html += `<select id="exp-subject" style="width:100%; background:#000; color:var(--text-main);
           border:1px solid var(--text-main); border-radius:0; font-family:inherit; font-size:11px;
           padding:4px; margin:6px 0">
-          ${candidates.map(i => `<option value="${i.name}">${i.name} (${i.trait})</option>`).join('')}
+          ${candidates.map(i => `<option value="${esc(i.name)}">${esc(i.name)} (${esc(i.trait)})</option>`).join('')}
         </select>
         <button class="btn" id="btn-expedition" style="width:100%">EXPEDITION STARTEN</button>`;
       } else if (!away.length) {

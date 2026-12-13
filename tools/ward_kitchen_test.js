@@ -8,10 +8,14 @@ const { readFileSync } = require('node:fs');
 const mountKitchen = require('../crates/sop-ward/src/kitchen.js');
 
 async function start(args, children) {
-  const child = spawn(join(__dirname, '../target/debug/sop-ward'), ['--live-kitchen', ...args],
-    { stdio: ['ignore', 'pipe', 'inherit'] });
+  const child = spawn(join(__dirname, '../target/debug/sop-ward'),
+    ['--live-kitchen', '--launch-link-fd', '3', ...args],
+    { stdio: ['ignore', 'pipe', 'inherit', 'pipe'] });
   children.push(child);
-  const lines = createInterface({ input: child.stdout });
+  let stdout = '';
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data', chunk => { stdout += chunk; });
+  const lines = createInterface({ input: child.stdio[3] });
   const line = await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(Error('local rehearsal start timed out')), 3000);
     lines.once('line', value => { clearTimeout(timer); resolve(value); });
@@ -19,6 +23,8 @@ async function start(args, children) {
     child.once('exit', code => { clearTimeout(timer); reject(Error('rehearsal exited: ' + code)); });
   });
   const link = new URL(line.match(/http:\/\/127\.0\.0\.1:\d+\/#[a-f0-9]{48}$/)[0]);
+  await new Promise(resolve => setTimeout(resolve, 25));
+  assert.doesNotMatch(stdout, /#[a-f0-9]{48}/, 'bearer secret must not reach stdout/logs');
   const headers = { Authorization: 'Bearer ' + link.hash.slice(1) };
   const call = (path, action = false, token = true, origin = action ? link.origin : null) =>
     fetch(link.origin + path, {
