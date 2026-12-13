@@ -1,5 +1,8 @@
 //! Side elevation in logical pixels. Only the released room is furnished.
-use crate::{Room, Scene};
+use crate::{
+    Room, Scene,
+    site::{COLUMNS, Cell, Projection, ROWS, Site, SiteKey, Surface},
+};
 use bevy_app::{App, Update};
 use bevy_ecs::prelude::*;
 use font8x8::{BASIC_FONTS, UnicodeFonts};
@@ -13,6 +16,7 @@ pub struct Canvas(pub Vec<u32>);
 #[derive(Resource, Default)]
 pub struct Controls {
     pub pressed: Option<Intent>,
+    pub site_key: Option<SiteKey>,
     pub send: Option<Intent>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,11 +39,21 @@ pub fn cutaway(scene: Scene) -> App {
     app.insert_resource(Page(scene))
         .insert_resource(Canvas(vec![0; WIDTH * HEIGHT]))
         .init_resource::<Controls>()
-        .add_systems(Update, (choose, paint));
+        .init_resource::<Site>()
+        .add_systems(Update, (choose, paint).chain());
     app
 }
-fn choose(page: Res<Page>, mut controls: ResMut<Controls>) {
-    controls.send = controls.pressed.take().filter(|intent| match intent {
+fn choose(page: Res<Page>, mut site: ResMut<Site>, mut controls: ResMut<Controls>) {
+    let pressed = controls.pressed.take();
+    controls.send = None;
+    if let Some(key) = controls.site_key.take() {
+        site.press(key, page.0.room);
+        return;
+    }
+    if site.outside() {
+        return;
+    }
+    controls.send = pressed.filter(|intent| match intent {
         Intent::Walk => page.0.walk,
         Intent::Search => page.0.search,
         Intent::Take => page.0.take,
@@ -47,7 +61,7 @@ fn choose(page: Res<Page>, mut controls: ResMut<Controls>) {
 }
 impl Canvas {
     fn rect(&mut self, x: usize, y: usize, w: usize, h: usize, color: u32) {
-        for row in self.0.chunks_exact_mut(WIDTH).skip(y).take(h) {
+        for row in self.0.as_chunks_mut::<WIDTH>().0.iter_mut().skip(y).take(h) {
             row[x..x + w].fill(color);
         }
     }
@@ -121,12 +135,16 @@ impl Canvas {
         self.rect(x + 6, 150, 5, 11, 0x394445);
     }
 }
-fn paint(page: Res<Page>, mut surface: ResMut<Canvas>) {
-    if !page.is_changed() {
+fn paint(page: Res<Page>, site: Res<Site>, mut surface: ResMut<Canvas>) {
+    if !page.is_changed() && !site.is_changed() {
         return;
     }
     let s = &page.0;
     let c = &mut *surface;
+    if site.outside() {
+        paint_grounds(c, &site);
+        return;
+    }
     c.0.fill(0x202924);
     c.text(18, 14, "ST GABRIEL'S", 0xe1ddc8);
     c.text(302, 14, "WARD 4  /  MORNING", 0xbac1ad);
@@ -138,6 +156,10 @@ fn paint(page: Res<Page>, mut surface: ResMut<Canvas>) {
     match s.room {
         Room::Dayroom => {
             c.dayroom(s.board == Some(true));
+            // The dayroom entrance is distinct from the kitchen pantry.
+            c.rect(200, 126, 18, 39, 0x443e34);
+            c.rect(202, 129, 14, 36, 0x917959);
+            c.rect(204, 144, 3, 2, 0xf0ce87);
             c.resident(110);
         }
         Room::Kitchen => {
@@ -153,10 +175,61 @@ fn paint(page: Res<Page>, mut surface: ResMut<Canvas>) {
     if s.walk {
         c.text(18, 250, "[W] WALK", 0xe2ddc5);
     }
+    if site.at_door(s.room) {
+        c.text(124, 250, "[E] STEP OUTSIDE", 0xe2ddc5);
+    }
     if s.search {
         c.text(124, 250, "[S] SEARCH TIN", 0xe2ddc5);
     }
     if s.take {
         c.text(285, 250, "[T] TAKE KEY", 0xf0ce87);
     }
+}
+
+fn paint_grounds(c: &mut Canvas, site: &Site) {
+    c.0.fill(0x202924);
+    c.text(18, 14, "ST GABRIEL'S  /  GROUNDS", 0xe1ddc8);
+    let label = match site.projection {
+        Projection::Plan => "PLAN",
+        Projection::Isometric => "ISOMETRIC",
+    };
+    c.text(345, 14, label, 0xbac1ad);
+    c.rect(18, 33, 444, 1, 0x697269);
+    for row in 0..ROWS {
+        for col in 0..COLUMNS {
+            let cell = Cell(col, row);
+            let (x, y) = site.projection.centre(cell);
+            let color = match cell.surface() {
+                Surface::Lawn => 0x647b58,
+                Surface::Building => 0xa69a83,
+                Surface::Path => 0xb8a583,
+                Surface::Road => 0x586164,
+                Surface::Entrance => 0xe6bb62,
+            };
+            match site.projection {
+                Projection::Plan => c.rect(x - 10, y - 5, 21, 11, color),
+                Projection::Isometric => {
+                    for dy in 0..9usize {
+                        let half = 12 - 3 * dy.abs_diff(4);
+                        c.rect(x - half, y + dy - 4, 2 * half + 1, 1, color);
+                    }
+                }
+            }
+        }
+    }
+    let (x, y) = site.projection.centre(site.cell);
+    c.rect(x - 2, y - 5, 5, 3, 0xbda58a);
+    c.rect(x - 3, y - 2, 7, 5, 0x354e68);
+    c.text(18, 201, "DENNIS  /  ST GABRIEL'S ENTRANCE", 0xe1ddc8);
+    if site.cell == crate::site::THRESHOLD {
+        c.text(18, 221, "[E] ENTER DAYROOM", 0xf0ce87);
+    } else {
+        c.text(
+            18,
+            221,
+            "Return to the ochre entrance to go indoors.",
+            0xbac1ad,
+        );
+    }
+    c.text(18, 250, "[ARROWS] WALK     [P] CHANGE PROJECTION", 0xe2ddc5);
 }

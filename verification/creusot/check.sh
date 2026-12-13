@@ -34,7 +34,7 @@ translate() {
     cd "$ws/verification/creusot"
     export CARGO_TARGET_DIR=$ws/target
     cargo creusot --only coma --span-mode relative
-    for goal in advance brew sightings visible_board; do
+    for goal in advance brew sightings visible_board traverse_site_door; do
         cargo creusot --only prove --dry-run-why3find "sop_ward_contracts_rlib::$goal"
     done
 }

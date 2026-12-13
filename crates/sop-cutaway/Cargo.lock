@@ -998,7 +998,12 @@ dependencies = [
  "minifb",
  "serde",
  "serde_json",
+ "sop-ward",
 ]
+
+[[package]]
+name = "sop-ward"
+version = "0.1.0"
 
 [[package]]
 name = "spin"

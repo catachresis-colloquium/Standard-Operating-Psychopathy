@@ -1,5 +1,15 @@
 # Ward 4 on a screen — a proposal, not a build
 
+## Current playable cutaway
+
+Run `tools/run-ward-cutaway.sh` for the Bevy cutaway. Its changing ward
+scene comes from Dennis's released frame in the separate Rust worker. At
+the dayroom entrance, E crosses to the marked grounds cell (8, 6). Plan
+and isometric views share that cell, the surrounding walls and Dennis's
+position. The grounds show authored tiles and local movement. Ward keys
+resume when Dennis comes back through the same entrance. The proposal
+below records the earlier design discussion. [Play instructions](../README.md#play-the-side-on-cutaway)
+
 **Status: proposal and a working pixels renderer for the *reference* prototype.
 No ward renderer is implemented. This document records what exists, what is
 cheap, what is not, and the one design question that must be settled first.**

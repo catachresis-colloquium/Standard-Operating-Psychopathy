@@ -53,6 +53,16 @@ tools/run-ward-cutaway.sh
 
 Press **W** to walk, **S** to search the biscuit tin when offered, and **T** to take the key after finding it. Escape closes the window and Rust session. The room drawing stays fixed during the search. Dennis’s own memory and available controls change below it. The window uses Bevy App/ECS with a software framebuffer on X11. The local Rust child binds Dennis and sends one released seat frame per request. The console and OTP v1 paths keep their existing interfaces.
 
+In the dayroom, **E** takes Dennis through the entrance onto the grounds.
+Use the arrow keys to move and **P** to switch between plan and isometric
+views. Return to the ochre entrance and press **E** to reach the same dayroom
+and ward session. The grounds are an authored map local to the cutaway.
+The parish scout and first household shift use their own launchers and saves.
+
+For a display-free replay through the same worker, controls and renderer,
+`tools/run-ward-cutaway.sh --replay e right p left e > dayroom.ppm` writes
+the final frame. Omit the last `e` to see the exterior threshold in isometric view.
+
 To replay the projection and pixel tests:
 
 ```sh
