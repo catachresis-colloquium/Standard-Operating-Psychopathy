@@ -1,14 +1,17 @@
 Copyright (c) 2026 the Standard Operating Psychopathy contributors.
 
-All rights reserved.
+Licence intent in this repository is currently per-file and inconsistent:
+several code files carry `SPDX-License-Identifier: MPL-2.0`, several documents
+carry `SPDX-License-Identifier: CC-BY-SA-4.0`, and `package.json` says
+`"private": true` with `"license": "UNLICENSED"`.
 
-No licence is granted to use, copy, modify, merge, publish, distribute,
-sublicense or sell copies of this software, its assets or its documentation,
-except where a separate written agreement with the copyright holders says
-otherwise. This matches the repository package metadata (`"private": true`,
-`"license": "UNLICENSED"`).
+Where a file carries an SPDX identifier, that identifier is the stated intent
+for that file. Files without an SPDX identifier have no licence granted by
+this notice; all rights are reserved for them unless a separate written
+agreement says otherwise.
 
-Decision still required: maintainers must choose whether to keep the project
-all-rights-reserved or adopt a named open-source/content licence. Until that
-decision is recorded here, do not treat public visibility as permission to
-reuse the work.
+Decision still required: maintainers must reconcile MPL-2.0 code, CC-BY-SA-4.0
+documents/assets and the UNLICENSED package metadata into one recorded
+licensing policy, and include the full licence texts or canonical references.
+Until then, do not treat public visibility as blanket permission to reuse
+the work.

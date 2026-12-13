@@ -15,7 +15,7 @@ for (const tag of ['script','style']) {
   const digest = createHash('sha256').update(source.querySelector(tag).textContent).digest('base64');
   assert.ok(policy.includes(tag + "-src 'sha256-" + digest + "'"), 'Update the hub CSP for '+tag);
 }
-assert.equal(createHash('sha256').update(html).digest('base64'), 'kwdXZ8YVT0QHIHuk2ZwXRrebscamr7RBYYH14+NLbUA=');
+assert.equal(createHash('sha256').update(html).digest('base64'), 'z25Ye61tusFZpnlx5pAw0BfzFl4jkAX7NCKfvpB3SoU=');
 fixture.window.close();
 
 function prepareWindow(w) {
