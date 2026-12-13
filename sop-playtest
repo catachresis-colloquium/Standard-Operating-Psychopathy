@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+set -eu
+cd "$(dirname "$0")"
+if [ "$#" -ne 0 ]; then
+    echo 'Usage: ./sop-playtest' >&2
+    exit 2
+fi
+# A checkout always runs current source. A distribution has no Cargo manifest.
+if [ -f crates/sop-parish/Cargo.toml ]; then
+    exec cargo run --locked --manifest-path crates/sop-parish/Cargo.toml -- --first-shift
+fi
+exec ./target/release/sop-parish --first-shift

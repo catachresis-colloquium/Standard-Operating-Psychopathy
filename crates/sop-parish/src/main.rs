@@ -267,10 +267,11 @@ fn play_window(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         }
         if app.location != Location::Parish {
             let left = window.get_mouse_down(MouseButton::Left);
-            if left && !left_down {
-                if let Some(point) = mouse {
-                    app.ward_click(point);
-                }
+            if left
+                && !left_down
+                && let Some(point) = mouse
+            {
+                app.ward_click(point);
             }
             left_down = left;
             last_ink = None;
@@ -292,15 +293,15 @@ fn play_window(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         }
         let left = window.get_mouse_down(MouseButton::Left);
         if let Some(p) = cursor {
-            if let Some((_, dy)) = window.get_scroll_wheel() {
-                if dy != 0. {
-                    app.magnify(if dy > 0. { 10 } else { -10 }, p)
-                }
+            if let Some((_, dy)) = window.get_scroll_wheel()
+                && dy != 0.
+            {
+                app.magnify(if dy > 0. { 10 } else { -10 }, p)
             }
-            if window.get_mouse_down(MouseButton::Right) {
-                if let Some((x, y)) = prev {
-                    app.pan_by((x - p.0) / z, (y - p.1) / z)
-                }
+            if window.get_mouse_down(MouseButton::Right)
+                && let Some((x, y)) = prev
+            {
+                app.pan_by((x - p.0) / z, (y - p.1) / z)
             }
             let w = app.world(p);
             if left && (window.is_key_down(Key::LeftShift) || window.is_key_down(Key::RightShift)) {

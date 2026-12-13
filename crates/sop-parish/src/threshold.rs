@@ -47,17 +47,18 @@ impl App {
                 s.household.animate(crate::residents::DURATION);
             }
             self.arrived_home();
-            if let Some(s) = &self.shift {
-                if s.fire() != crate::shift::Fire::Quiet {
-                    next = Location::Muster;
-                    message = s.muster_scene();
-                }
+            if let Some(s) = &self.shift
+                && s.fire() != crate::shift::Fire::Quiet
+            {
+                next = Location::Muster;
+                message = s.muster_scene();
             }
         }
-        if self.location == Location::InnerDoor && next == Location::Parish {
-            if let Some(s) = &mut self.shift {
-                s.leave_ward();
-            }
+        if self.location == Location::InnerDoor
+            && next == Location::Parish
+            && let Some(s) = &mut self.shift
+        {
+            s.leave_ward();
         }
         self.location = next;
         self.status = message.into();

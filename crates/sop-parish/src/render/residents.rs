@@ -43,19 +43,19 @@ fn pose(r: Resident, room: Location, crossing: Option<Crossing>) -> Pose {
     let t = c.elapsed as f32;
     let phase = ((t - 220.) / (DURATION as f32 - 440.)).clamp(0., 1.);
     let distance = (end - x) as f32 * phase;
-    let gait = distance.abs() / 13.;
+    let gait = distance.abs() / 34.;
     let underway = phase > 0. && phase < 1.;
     let lift = (t / 220.).min((DURATION as f32 - t) / 220.).clamp(0., 1.);
     Pose {
         x: x + distance.round() as i32,
         y: y - if underway {
-            (gait.sin().abs() * 3.) as i32
+            (gait.sin().abs() * 6.) as i32
         } else {
             0
         },
         facing: dir,
         stride: if underway {
-            (10. * gait.sin()).round() as i32
+            (24. * gait.sin()).round() as i32
         } else {
             0
         },
@@ -95,7 +95,7 @@ impl Frame {
         for x in [68, 363] {
             self.rect(x, 464, 8, 38, 0x554c3c);
         }
-        // Kitchen tiles, counter, urn and the two landing tables.
+        // Kitchen tiles, counter, urn and biscuit tin.
         self.rect(675, 284, 384, 122, 0xdde0cb);
         for x in (675..1059).step_by(32) {
             self.rect(x, 284, 1, 122, 0xb0b8a6);
@@ -112,16 +112,8 @@ impl Frame {
         self.rect(953, 330, 62, 7, 0x465954);
         self.rect(1006, 375, 15, 5, 0x465954);
         self.rect(723, 380, 39, 22, 0xb39c77);
-        for (x, y, w) in [
-            (178, 527, 83),
-            (309, 498, 76),
-            (729, 527, 82),
-            (850, 498, 79),
-        ] {
-            self.rect(x, y, w, 7, 0x806b51);
-            self.rect(x + 5, y + 7, 5, 26, 0x725d49);
-            self.rect(x + w - 10, y + 7, 5, 26, 0x725d49);
-        }
+        self.rect(720, 376, 45, 5, 0x76462d);
+        self.rect(733, 386, 17, 8, 0xffdfac);
     }
     fn doorway(&mut self, open: f32) {
         self.rect(520, 232, 86, 269, 0x626c59);
@@ -132,67 +124,77 @@ impl Frame {
         self.rect(529 + w - 5, 362, 4, 5, 0xe6c387);
         self.rect(519, 497, 89, 5, 0x544f40);
     }
-    fn walker(&mut self, r: Resident, p: &Pose) {
-        let (x, y, d) = (p.x, p.y, p.facing);
-        let coat = if r == Resident::Dennis {
-            0x596e82
-        } else {
-            0xa56753
-        };
-        let skin = 0xc99e7b;
-        let pants = 0x495448;
-        let leg = |f: &mut Frame, side: i32, step: i32| {
-            let hip = (x + side * 5, y - 24);
-            let knee = (hip.0 + step / 2 + d * 2, y - 12);
-            let foot = (hip.0 + step, y - (step * d).max(0) / 4);
-            f.line(hip, knee, 6, pants);
-            f.line(knee, foot, 5, pants);
-            f.rect(foot.0 - 3, foot.1 - 3, 8, 4, 0x403e35);
-        };
-        leg(self, -1, -p.stride);
-        leg(self, 1, p.stride);
-        self.rect(x - 10, y - 53, 21, 31, coat);
-        self.rect(x - 7, y - 70, 16, 18, skin);
-        self.rect(
-            x - 8,
-            y - 72,
-            17,
-            6,
-            if r == Resident::Dennis {
-                0x5d5546
-            } else {
-                0xbfbab0
+    // Adult height 216 px. The counter is 96 px high and the urn is 72 px.
+    pub(super) fn standing(&mut self, r: Resident, x: i32, y: i32) {
+        self.walker(
+            r,
+            &Pose {
+                x,
+                y,
+                facing: 1,
+                stride: 0,
+                lift: 0,
+                moving: false,
             },
         );
-        if r == Resident::Margaret {
-            self.rect(x - d * 9 - 3, y - 66, 7, 8, 0xa8a396);
+        self.text(x - 30, y + 12, r.name(), 1, INK);
+    }
+
+    fn walker(&mut self, r: Resident, p: &Pose) {
+        let (x, y, d) = (p.x, p.y, p.facing);
+        let dennis = r == Resident::Dennis;
+        let coat = if dennis { 0x596e82 } else { 0xa56753 };
+        let hair = if dennis { 0x51493f } else { 0xe4dbc2 };
+        let skin = 0xc99e7b;
+        let pants = 0x394849;
+        self.rect(x - 37, y - 2, 74, 6, 0x84765e);
+        for side in [-1, 1] {
+            let step = side * p.stride;
+            let hip = (x + side * 12, y - 81);
+            let knee = (hip.0 + step / 2 + d * 6, y - 44);
+            let foot = (hip.0 + step, y - 9 - (step * d).max(0) / 3);
+            self.line(hip, knee, 17, pants);
+            self.line(knee, foot, 14, pants);
+            self.rect(foot.0 - 12 + d * 4, foot.1 - 3, 25, 12, 0x302f2d);
         }
-        self.rect(x + d * 8 - 1, y - 60, 4, 4, skin);
-        self.line(
-            (x - 5 * d, y - 46),
-            (x - 8 * d - p.stride / 2, y - 28),
-            5,
-            coat,
-        );
-        let grip = 14 + (d * 15 - 14) * p.lift / 8;
-        let hand = (x + grip, y - 32 - p.lift);
-        self.line((x + d * 5, y - 47), (x + d * 9, y - 32), 5, coat);
-        self.line((x + d * 9, y - 32), hand, 4, skin);
-        let (px, py) = if p.moving {
-            (hand.0, hand.1 - 1)
+        self.rect(x - 25, y - 163, 50, 90, coat);
+        self.rect(x - 12, y - 171, 23, 16, skin);
+        self.rect(x - 6 + 10 * d, y - 155, 12, 70, 0xe1d5b4);
+        for row in 0..4 {
+            self.rect(x + 10 * d, y - 145 + row * 15, 3, 3, INK);
+        }
+        self.rect(x - 19, y - 211, 39, 42, skin);
+        self.rect(x - 21, y - 216, 43, 12, hair);
+        self.rect(x - 16 * d - 5, y - 208, 11, 24, hair);
+        self.rect(x + 20 * d - 4, y - 190, 8, 7, skin);
+        self.rect(x + 11 * d - 3, y - 196, 5, 5, INK);
+        self.rect(x + 10 * d - 4, y - 177, 10, 3, 0x864a3d);
+        if dennis {
+            self.rect(x + 10 * d - 10, y - 201, 20, 14, INK);
+            self.rect(x + 10 * d - 7, y - 198, 14, 8, 0xacc2bb);
+            self.rect(x + 12 * d - 2, y - 197, 4, 6, INK);
+            self.rect(x + 9 * d - 10, y - 182, 20, 4, hair);
         } else {
-            (x + 14, y - 33)
-        };
-        if r == Resident::Dennis {
-            self.rect(px - 16, py - 3, 32, 3, 0x53655d);
-            for cx in [px - 11, px + 3] {
-                self.rect(cx, py - 11, 7, 8, 0xf4edd9);
-                self.rect(cx + 7, py - 9, 2, 4, 0xa99f86);
+            self.rect(x - 21 * d - 8, y - 207, 16, 22, hair);
+        }
+        let elbow = (x - 24 * d - p.stride / 2, y - 124);
+        self.line((x - 19 * d, y - 154), elbow, 15, coat);
+        self.line(elbow, (x - 23 * d - p.stride, y - 91), 13, coat);
+        self.rect(x - 23 * d - p.stride - 6, y - 90, 13, 13, skin);
+        let hand = (x + 43 * d, y - 96 - 3 * p.lift);
+        self.line((x + 18 * d, y - 153), (x + 27 * d, y - 113), 15, coat);
+        self.line((x + 27 * d, y - 113), hand, 12, skin);
+        let (px, py) = hand;
+        if dennis {
+            self.rect(px - 34, py - 4, 68, 5, 0x364c4a);
+            for cx in [px - 25, px + 7] {
+                self.rect(cx, py - 22, 17, 18, 0xf4edd9);
+                self.rect(cx + 17, py - 19, 5, 9, 0xa99f86);
             }
         } else {
-            self.rect(px - 6, py - 10, 12, 10, 0xece4cb);
-            self.rect(px - 6, py - 11, 12, 2, 0x365e69);
-            self.rect(px + 6, py - 8, 4, 5, 0x557578);
+            self.rect(px - 10, py - 19, 20, 20, 0xece4cb);
+            self.rect(px - 10, py - 21, 20, 4, 0x365e69);
+            self.rect(px + 10, py - 15, 6, 10, 0x557578);
         }
     }
     pub(super) fn resident_view(&mut self, s: &Shift, seat: Resident) {
@@ -255,6 +257,27 @@ impl Frame {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_resident_towers_over_the_urn_and_tin() {
+        let mut f = Frame::new();
+        f.rooms();
+        let height =
+            |pixels: &[u32], color| pixels.chunks(W).filter(|row| row.contains(&color)).count();
+        let urn = height(&f.0, 0x869393);
+        let tin =
+            f.0.chunks(W)
+                .map(|row| row.iter().filter(|&&c| c == 0xb39c77).count())
+                .max()
+                .unwrap();
+        let before = f.0.clone();
+        f.standing(Resident::Dennis, 890, 531);
+        let adult =
+            f.0.chunks(W)
+                .zip(before.chunks(W))
+                .filter(|(a, b)| a != b)
+                .count();
+        assert!(urn > 0 && tin > 0 && adult >= 3 * urn && adult >= 5 * tin);
+    }
     #[test]
     fn each_route_crosses_the_door_and_cycles_the_gait() {
         for r in [Resident::Dennis, Resident::Margaret] {
