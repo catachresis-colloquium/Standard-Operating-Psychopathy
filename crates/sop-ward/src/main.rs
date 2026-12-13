@@ -356,6 +356,7 @@ fn main() -> io::Result<()> {
     let mut worker = false;
     let mut frames = None;
     let mut live_kitchen = false;
+    let mut launch_fd = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -374,6 +375,14 @@ fn main() -> io::Result<()> {
             "--live-kitchen" if !demo && !worker && frames.is_none() && !live_kitchen => {
                 live_kitchen = true;
             }
+            "--launch-link-fd" if live_kitchen && launch_fd.is_none() => {
+                launch_fd = Some(
+                    args.next()
+                        .and_then(|value| value.parse::<i32>().ok())
+                        .filter(|fd| *fd >= 3)
+                        .ok_or_else(|| io::Error::other("Use --launch-link-fd with a descriptor >= 3."))?,
+                );
+            }
             "--help" => {
                 println!(
                     "{HELP}\nHost options: --demo, --len-checks, --drawer, --frames m|d, --live-kitchen"
@@ -385,7 +394,7 @@ fn main() -> io::Result<()> {
     }
     let mut game = Session::new(opening);
     if live_kitchen {
-        return kitchen::run(game);
+        return kitchen::run(game, launch_fd);
     }
     if worker {
         return worker::run(&mut game, io::stdin().lock(), io::stdout().lock());

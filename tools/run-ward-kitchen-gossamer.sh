@@ -35,9 +35,11 @@ trap 'exit 129' HUP
 mkfifo -- "$scratch/ready"
 # The parent opens both sides only while launching, so no child inherits it.
 exec 3<>"$scratch/ready"
-args=(--live-kitchen)
+args=(--live-kitchen --launch-link-fd 3)
 if [[ ${2:-} == --drawer ]]; then args+=(--drawer); fi
-"$ward" "${args[@]}" >"$scratch/ready" 3>&- &
+# Stdout is loggable and must never carry the bearer secret. The private
+# link travels only on the inherited descriptor into the umask-077 FIFO.
+"$ward" "${args[@]}" >"$scratch/ward.out" 3>"$scratch/ready" &
 ward_pid=$!
 if ! IFS= read -r -t 5 launch_line <&3 ||
   [[ ! $launch_line =~ ^Open\ this\ private\ local\ URL:\ (http://127\.0\.0\.1:[0-9]{1,5}/#[0-9a-f]{48})$ ]]; then

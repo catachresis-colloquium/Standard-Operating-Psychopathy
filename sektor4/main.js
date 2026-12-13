@@ -298,7 +298,7 @@ SOP.Main = (() => {
    */
   function loadGame(data) {
     try {
-      if (!data || data.v !== 1) { UI.log('AKTE UNLESBAR (FALSCHES FORMAT).', 'alert'); return false; }
+      if (!data || data.v !== 1 || !Array.isArray(data.inmates) || data.inmates.length > 512) { UI.log('AKTE UNLESBAR (FALSCHES FORMAT).', 'alert'); return false; }
       world.loadFrom(data.world);
       const inmates = data.inmates.map(d => SOP.InmateAI.fromData(d));
       const ids = new Set(inmates.map(i => i.id));
@@ -326,7 +326,8 @@ SOP.Main = (() => {
       UI.log(`AKTE GELADEN — TAG ${day()}. DIE SCHICHT GEHT WEITER.`, 'ok');
       return true;
     } catch (e) {
-      if (typeof console !== 'undefined') console.error('LOAD ERROR:', e);
+      // Do not log the raw exception: save-derived values can ride in it.
+      if (typeof console !== 'undefined') console.error('LOAD ERROR');
       UI.log('LADEN FEHLGESCHLAGEN.', 'alert');
       return false;
     }
@@ -355,6 +356,7 @@ SOP.Main = (() => {
    * Synchronous FileReader errors propagate; asynchronous read errors have no handler.
    */
   function importSave(file) {
+    if (!file || file.size > 2 * 1024 * 1024) { UI.log('AKTE ZU GROSS.', 'alert'); return; }
     const r = new FileReader();
     r.onload = () => {
       try { loadGame(JSON.parse(r.result)); }
