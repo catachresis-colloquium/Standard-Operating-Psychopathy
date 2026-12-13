@@ -12,6 +12,8 @@ archived: false
 
 ## Before changing behaviour
 
+Tooling: Rust core (with Creusot verification), Elixir/OTP session ordering, and Bun 1.3.14/`bunx` for JavaScript. Do not add npm/npx or Deno workflows; there is no Haskell or ReScript in this repository. Licence: code MPL-2.0, documents CC-BY-SA-4.0, joint work by Joshua Jewell (lead) and Jonathan Jewell (in reserve); add matching SPDX identifiers where the format allows.
+
 Identify which authority owns the change: Rust rules, OTP session ordering,
 renderer release, Sektor 4 simulation, or documentation. Do not move a rule
 into a renderer or session layer merely because it is convenient there.

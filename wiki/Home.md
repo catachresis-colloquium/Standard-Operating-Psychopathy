@@ -23,7 +23,7 @@ this wiki summarises them.
 
 ## About
 
-SOP is now centred on **The First Week at St Gabriel's**: Ward 4, the tea trolley that has not come, and what Margaret, Dennis and the other residents privately know, remember and can do. Playable routes include the Rust *No tea left* rehearsal, the native first household shift, an optional Linux/X11 cutaway and a loopback live-kitchen rehearsal, with local Elixir/OTP two-seat ordering. **Sektor 4** remains a separate German-language browser bunker prototype in the same repository; it is not the whole game, and SOP is no longer described by the older browser/CRT-terminal framing.
+**The First Week at St Gabriel's** is the current playable prototype slice of a larger game, not the whole of SOP: Ward 4, the tea trolley that has not come, and what Margaret, Dennis and the other residents privately know, remember and can do. The wider design reaches beyond Ward 4 to the other wards, records and identities, Saint Leonard's NoBlock, and survival after institutional failure; those parts are design direction, not all implemented. A player-facing SOPopedia for world lore is planned separately from this four-audience technical wiki. Playable routes include the Rust *No tea left* rehearsal, the native first household shift, an optional Linux/X11 cutaway and a loopback live-kitchen rehearsal, with local Elixir/OTP two-seat ordering. **Sektor 4** remains a separate German-language browser bunker prototype in the same repository; it is not the whole game, and SOP is no longer described by the older browser/CRT-terminal framing.
 
 ## Choose your audience
 
@@ -47,6 +47,10 @@ SOP is now centred on **The First Week at St Gabriel's**: Ward 4, the tea trolle
 - **Planned or open:** private recovery/admission for separate clients, a
   tested one-seat graphical client, durable recovery, and the full playable
   week described in the repository's ultraplan.
+
+SOP is a joint work by Joshua Jewell (taking the lead) and Jonathan Jewell (in reserve). Code is MPL-2.0; documents are CC-BY-SA-4.0. See the repository `LICENSE`.
+
+The name **Sektor 4** is legacy terminology for the separate bunker prototype and is to be retired in favour of the Ward 4 / mental-health survivorship framing; the code, paths and saves have not yet been renamed, so this wiki still names the prototype where that is the accurate current identifier.
 
 See [Glossary](Glossary) for project terms and the
 [repository README](https://github.com/catachresis-colloquium/Standard-Operating-Psychopathy)

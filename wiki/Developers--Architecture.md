@@ -18,7 +18,7 @@ archived: false
 | Session | `server/` | Elixir/OTP ordering and seat handles; Rust worker decides rules |
 | Sektor 4 | `sektor4/` | Separate browser bunker prototype |
 | Tools/previews | `tools/` | Serve script, recordings, iso/ward previews, Gossamer/Zig hosts, tests |
-| Verification | `verification/` | Session contract, proof map, pantry/enaction/mathesis artefacts and checks |
+| Verification | `verification/` | Session contract, proof map, Creusot route, Idris 2/Agda/Rocq/Lean artefacts, pantry/enaction/mathesis checks |
 | Design record | `docs/` | Ultraplan, design journal, rendering, theory, release rule and audits |
 
 ## Data and authority flow
@@ -37,4 +37,4 @@ designed as such.
 
 No network authentication or public multiplayer service is claimed. Bevy is
 used in the cutaway, not as a universal client. The Gossamer hub previews do
-not read or mutate native saves. Sektor 4 does not share ward state.
+not read or mutate native saves. Sektor 4 does not share ward state. Its name is legacy terminology slated for retirement; renaming the prototype, its paths and its saves is a separate migration that has not happened yet.

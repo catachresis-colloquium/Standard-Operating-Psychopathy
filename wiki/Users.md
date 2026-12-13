@@ -22,7 +22,7 @@ loopback-only Dennis rehearsal—not a LAN game or second-player client.
 | Build | Best for | Platform/tooling |
 | --- | --- | --- |
 | *No tea left* | The Day 1 ward rules in a terminal | Rust 1.85+ |
-| First household shift | The current native St Gabriel's shift | Rust; Linux/X11 playtest route |
+| First household shift | The current native St Gabriel's shift | Rust 1.89+; Linux/X11 playtest route |
 | Side-on cutaway | Following Dennis between dayroom and kitchen | Rust 1.99.1, Linux/X11 |
 | Live kitchen | A private local browser rehearsal | Rust; same-machine browser |
 | Sektor 4 | Bunker management in the browser | Bun 1.3.14 |
