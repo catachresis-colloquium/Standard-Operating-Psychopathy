@@ -377,6 +377,6 @@ for the original failures. To repeat the boarding regression, run
 
 ---
 
-*St Leonard of Noblac at dusk. Concept art for the prison.*
-
 ![Rain across the brick wings of St Leonard of Noblac, with one amber window in the old chapel](docs/media/st-leonard-of-noblac.jpg)
+
+*St Leonard of Noblac at dusk. Concept art for the prison.*
