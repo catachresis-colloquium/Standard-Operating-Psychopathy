@@ -372,3 +372,9 @@ for the original failures. To repeat the boarding regression, run
 - Typography: monospace body, `Arial Black` headers with wide letter-spacing.
 - CRT scanlines + phosphor bloom overlay; hard edges, no border-radius.
 - Audio: 4-on-the-floor kick, off-beat hats, sawtooth bassline ~126 BPM.
+
+---
+
+*St Leonard of Noblac at dusk. Concept art for the prison.*
+
+![Rain across the brick wings of St Leonard of Noblac, with one amber window in the old chapel](docs/media/st-leonard-of-noblac.jpg)
