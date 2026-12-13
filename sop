@@ -1,0 +1,26 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+set -eu
+cd "$(dirname "$0")"
+if [ "$#" -eq 1 ] && [ "$1" = --playtest ]; then
+    exec ./sop-playtest
+fi
+if [ "$#" -ne 0 ]; then
+    echo 'Usage: ./sop [--playtest]' >&2
+    exit 2
+fi
+host=./target/release/sop-hub
+if [ ! -x "$host" ]; then
+    echo 'Build the hub with tools/build-sop.sh or go directly to ./sop-playtest.' >&2
+    exit 1
+fi
+while :; do
+    result=0
+    "$host" || result=$?
+    case "$result" in
+        0) exit 0 ;;
+        42) ./sop-playtest ;;
+        *) echo 'The hub stopped unexpectedly. Run ./sop-playtest to skip it.' >&2
+           exit "$result" ;;
+    esac
+done

@@ -136,10 +136,10 @@ impl App {
         self.shift.as_ref()?.household.seat
     }
     pub(crate) fn select_seat(&mut self, seat: Option<Resident>) {
-        if self.location == Location::Parish {
-            if let Some(s) = &mut self.shift {
-                s.household.seat = seat;
-            }
+        if self.location == Location::Parish
+            && let Some(s) = &mut self.shift
+        {
+            s.household.seat = seat;
         }
     }
     pub(crate) fn walk_resident(&mut self) {

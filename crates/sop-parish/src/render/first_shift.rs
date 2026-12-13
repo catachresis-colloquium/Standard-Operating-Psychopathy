@@ -1,18 +1,11 @@
 use super::*;
 use crate::{
     Location,
+    residents::Resident,
     shift::{Fire, Shift},
 };
 
 impl Frame {
-    fn resident(&mut self, x: i32, y: i32, name: &str, coat: u32) {
-        self.rect(x - 7, y - 42, 14, 14, 0xb68d70);
-        self.rect(x - 10, y - 28, 20, 23, coat);
-        self.rect(x - 9, y - 5, 7, 10, INK);
-        self.rect(x + 2, y - 5, 7, 10, INK);
-        self.text(x - 25, y + 13, name, 1, INK);
-    }
-
     pub(super) fn hospital(&mut self, x: i32, y: i32, fire: Fire) {
         self.rect(x, y, 294, 108, 0xb6c5bf);
         self.rect(x, y + 81, 294, 27, 0x909e84);
@@ -60,14 +53,16 @@ impl Frame {
             self.rect(0, 448, EDGE, 250, 0xb6ae96);
             if app.location == Location::Kitchen {
                 self.rect(65, 218, 341, 13, 0x6a715e);
-                self.rect(82, 191, 62, 27, 0xa08463);
-                self.rect(320, 316, 341, 19, 0x6a715e);
-                self.rect(329, 335, 322, 129, 0x819485);
-                self.rect(446, 230, 86, 86, 0x8a958b);
-                self.rect(438, 224, 101, 9, INK);
-                self.rect(520, 286, 24, 7, INK);
+                self.rect(96, 198, 36, 20, 0xa08463);
+                self.rect(93, 194, 42, 5, 0x76462d);
+                self.rect(105, 203, 18, 8, 0xffdfac);
+                self.rect(320, 350, 341, 14, 0x6a715e);
+                self.rect(329, 364, 322, 90, 0x819485);
+                self.rect(495, 284, 51, 66, 0x8a958b);
+                self.rect(491, 277, 59, 9, INK);
+                self.rect(542, 329, 20, 6, INK);
                 self.text(76, 165, "BISCUIT TIN", 1, INK);
-                self.text(444, 182, "TEA URN", 2, INK);
+                self.text(461, 237, "TEA URN", 2, INK);
             } else {
                 self.hospital(211, 198, s.fire());
                 self.text(266, 327, "ST GABRIEL'S", 2, INK);
@@ -77,13 +72,21 @@ impl Frame {
             self.ward(app);
         }
         if app.location == s.dennis_room() || app.location == Location::Muster {
-            self.resident(360, 431, "Dennis", 0x607789);
+            self.standing(Resident::Dennis, 355, 485);
         }
         if app.location == s.margaret_room() || app.location == Location::Muster {
-            self.resident(95, 416, "Margaret", 0xa26954);
+            self.standing(Resident::Margaret, 120, 461);
         }
         if app.location == Location::Dayroom {
-            self.resident(242, 415, "Resident", 0x88788a);
+            // Seated at the bench.
+            self.rect(219, 246, 38, 44, 0xb68d70);
+            self.rect(217, 240, 41, 12, 0x55493b);
+            self.rect(211, 290, 54, 103, 0x88788a);
+            for x in [219, 245] {
+                self.rect(x, 390, 16, 60, INK);
+                self.rect(x, 448, 24, 10, INK);
+            }
+            self.text(210, 469, "Resident", 1, INK);
         }
         self.rect(0, 0, W as i32, 68, INK);
         self.text(24, 14, "ST GABRIEL'S", 3, PAPER);

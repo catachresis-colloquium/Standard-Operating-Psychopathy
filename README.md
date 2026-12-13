@@ -5,7 +5,45 @@ station. Margaret remembers where the staff kept the pantry key. Dennis
 knows how to work the urn. What happens when the note on the corkboard is
 still there, but the key isn’t?
 
-Both builds run locally. Start from the repository root.
+## Start St Gabriel’s
+
+On Linux/X11 run `./sop` to open the offline Gossamer hub after building.
+Press **S** or choose **Play / continue first shift**. Closing the game normally
+saves and reopens the menu. Close the menu to quit. **C** opens character
+dossiers, **I** opens the two-pocket inventory and **V** plays the short
+visitor story. These are session previews. They cannot read or change a
+native save. Open [the standalone HTML](tools/st-gabriels.html) locally
+for the same preview without native launch.
+
+For the direct route run **`./sop-playtest`** or **`./sop --playtest`**.
+Both skip the host and start the current Rust First Shift, using the same
+profile as the menu. Escape saves and exits. In a checkout only Rust 1.89+
+and the parish dependencies are needed for direct play. While the scout
+is outside, follow Dennis or Margaret with F2 or F3, use W to walk across
+the ward and F1 to return to the scout.
+
+### Build the menu
+
+Install Zig 0.15.2, pkg-config, GTK 3 and WebKitGTK 4.1 development packages.
+Set `GOSSAMER_SRC` to a checkout of
+[Gossamer at 9980e94](https://github.com/metadatastician/gossamer/tree/9980e940cba28358b875131e5a9b9d6175a71db3).
+
+```sh
+(cd "$GOSSAMER_SRC/src/interface/ffi" && zig build -Dcpu=baseline)
+tools/build-sop.sh
+./sop
+```
+
+The host embeds the HTML. Rebuild after editing it. The window accepts a
+single user-initiated launch action and exits with status 42. The wrapper
+then runs the same direct shortcut. There is no local web server, game
+command string from the page or shared Gossamer IPC channel. The native
+game uses its own X11 window. Rebuilding the host is unnecessary when
+iterating on the Rust game. Run `tools/sop_launcher_test.sh` and, with the
+repository's Node dependencies installed, `node tools/sop_hub_test.js`
+to exercise the shortcuts and preview without a desktop.
+
+The other builds run locally from the repository root.
 
 - Play SOP’s first morning at St Gabriel’s in your terminal. [Play No tea left](#play-no-tea-left)
 - Manage a bunker in the German-language browser prototype. [Play Sektor 4](#play-sektor-4)

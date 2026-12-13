@@ -202,9 +202,13 @@ impl Shift {
             Location::Parish if self.tea => "Tea in your bag. E at the gate to go inside.",
             Location::Parish => "Sam's (1,0) closes at 09:00. Click a neighbour.",
             Location::Muster => "D  Ask Dennis    M  Ask Margaret    H  Sign handover",
+            Location::Kitchen if self.dennis_room() != Location::Kitchen => "R  Back to dayroom",
             Location::Kitchen => "D  Ask Dennis     R  Back to dayroom",
             Location::Dayroom if self.tick == 0 => {
                 "1  Ask Margaret to sit with her    2  Ask her to take cups"
+            }
+            Location::Dayroom if self.returned && self.dennis_room() == Location::Dayroom => {
+                "D  Ask Dennis    R  Kitchen    H  Sign handover"
             }
             Location::Dayroom if self.returned => {
                 "M  Ask Margaret    R  Kitchen    H  Sign handover"
