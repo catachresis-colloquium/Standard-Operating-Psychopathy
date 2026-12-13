@@ -10,7 +10,9 @@ The old bunker gives the player a duty of oversight. Transferring its inspector 
 
 Model 5’s fracture is a **writer’s hypothesis**, not the player’s opening briefing. A missed round, a memory of the commotion after the news, a remark about Nurse John’s headache and a dead phone are different kinds of evidence. Restricted access could have mattered; a diagnosis does not confer immunity. Leave room for ordinary households, the prison and the possibility that the residents have drawn the wrong conclusion. A working isolated voice radio is still a design question, not a declaration that all electronics are safe or dangerous.
 
-Working place names beyond Ward 4: **Dymphna House**, **St Clare’s** school, **St Leonard’s** prison chapel, **Sitha House**. St Gabriel’s gives us a small irony about messages in a world that has lost its means of passing them on. No parish map exists yet.
+Working place names beyond Ward 4: **Dymphna House**, **St Clare’s** school, **St Leonard of Noblac** (the prison and its chapel), **Sitha House**. St Gabriel’s gives us a small irony about messages in a world that has lost its means of passing them on.
+
+Use the full name **St Leonard of Noblac** on the gazetteer and on formal signs. Keep **St Gabriel’s** as the ward’s softer, everyday name. Leonard is the patron of prisoners, traditionally associated with freeing captives. Here the locked doors are precisely what let the inmates survive.
 
 **Playtest:** After the first morning, can each player name something they relied on the other person for? If the only answer is a second ready vote, the game has not earned co-op.
 
