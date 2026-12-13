@@ -12,7 +12,7 @@ function mountWardRecording(window) {
 
   function exactKeys(value, names) {
     return value && typeof value === 'object' && !Array.isArray(value) &&
-      Object.keys(value).sort().join(',') === [...names].sort().join(',');
+      Object.keys(value).length === names.length && names.every(name => Object.hasOwn(value, name));
   }
   function validFinding(x) {
     return x === null || (exactKeys(x, ['result','spot']) &&
