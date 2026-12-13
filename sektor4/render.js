@@ -53,8 +53,8 @@ SOP.Render = (() => {
 
   /** Return a deterministic value in [0, 1] from tile coordinates for terrain texture. */
   function hash(x, y) {
-    let h = (x * 374761393 + y * 668265263) | 0;
-    h = (h ^ (h >> 13)) * 1274126177 | 0;
+    let h = x * 374761393 + y * 668265263;
+    h = (h ^ (h >> 13)) * 1274126177;
     return ((h ^ (h >> 16)) >>> 0) / 4294967295;
   }
 

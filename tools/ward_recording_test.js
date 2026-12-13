@@ -4,18 +4,18 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { Script } = require('node:vm');
+const mountWardRecording = require('./ward_recording.js');
 const { JSDOM } = require('jsdom');
 
 const root = path.join(__dirname, '..');
 const page = fs.readFileSync(path.join(__dirname, 'ward_recording.html'), 'utf8');
 const fixture = fs.readFileSync(path.join(root, 'crates/sop-ward/examples/dennis-recording.frames.jsonl'), 'utf8');
-const dom = new JSDOM(page, { runScripts: 'outside-only', pretendToBeVisual: true });
+const dom = new JSDOM(page, { pretendToBeVisual: true });
 const { window } = dom;
 const scripts = window.document.scripts;
 assert.equal(scripts.length, 1, 'expected one recording viewer script');
-assert.equal(scripts[0].hasAttribute('src'), false, 'the viewer script must be inline');
-const viewerSource = scripts[0].textContent;
+assert.equal(scripts[0].getAttribute('src'), 'ward_recording.js');
+assert.equal(scripts[0].textContent.trim(), '');
 let fills = 0;
 const ctx = new Proxy({}, {
   get(_target, key) {
@@ -27,9 +27,12 @@ const ctx = new Proxy({}, {
 });
 window.HTMLCanvasElement.prototype.getContext = () => ctx;
 window.HTMLCanvasElement.prototype.getBoundingClientRect = () => ({ width: 760, height: 500 });
-new Script(viewerSource, { filename: 'ward_recording.html' }).runInContext(dom.getInternalVMContext());
+mountWardRecording(window);
 
 const recording = window.WardRecording;
+// Existing recordings start with the schema field and use the original field order.
+const legacyOpening = '{"schema":"sop-seat-frame/1","response":null,"view":{"seat":"dennis","next":1,"ready":false,"shared":{"phase":0,"open":false,"cups":false,"tea":false},"cognition":{"room":"dayroom","pocket":false,"recall":null,"last_search":null,"board_occupied":false,"last_read":null,"voices":null,"len_answer":null},"actions":["walk","listen","ready"],"affect":"expectant"}}';
+assert.deepEqual(recording.parseRecording(legacyOpening)[0], JSON.parse(fixture.split('\n')[0]));
 recording.loadRecording(fixture);
 const frameCount = recording.frames.length;
 assert.equal(frameCount, 11);
@@ -71,7 +74,7 @@ recording.loadRecording(`${JSON.stringify(JSON.parse(fixture.split('\n')[0]))}\n
 assert.match(window.document.getElementById('error').textContent, /exactly one seat/);
 
 if (!/Author\/review recording, not a player screen/.test(page)) throw new Error('review-only warning missing');
-const code = viewerSource.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+const code = fs.readFileSync(path.join(__dirname, 'ward_recording.js'), 'utf8');
 for (const bad of ['Session', 'journal', 'sighting_count', 'host_tick', 'innerHTML', 'ev' + 'al(']) {
   if (code.includes(bad)) throw new Error(`renderer contains forbidden source/metadata: ${bad}`);
 }

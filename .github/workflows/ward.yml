@@ -62,7 +62,8 @@ jobs:
           mix test --warnings-as-errors
       - name: Pinned trope checker and Enaction observer probe
         run: |
-          verification/check.sh ir
+          rustup toolchain install 1.95.0 --profile minimal
+          RUSTUP_TOOLCHAIN=1.95.0 verification/check.sh ir
           rustfmt --check --edition 2024 verification/enaction/observer.rs
           verification/check.sh enaction
 
@@ -96,16 +97,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: '3.11'
       - name: Real UMS replay and Enaction 2.0 validator
         run: |
           rustup toolchain install 1.95.0 --profile minimal
           rustup override set 1.95.0
-          python -m pip install --only-binary=:all: 'jsonschema==4.25.1'
           cargo build --locked --offline
-          python verification/check_frames.py
+          target/debug/sop-ward --frames d < crates/sop-ward/examples/dennis-recording.txt |
+            cargo run --locked --manifest-path verification/tools/Cargo.toml --bin check-frames
           verification/check.sh chain
 
   agda:
@@ -115,19 +113,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: '3.11'
-      - name: Agda 2.7.0.1 and its matching primitive modules (not Guix)
+      - name: Install the pinned native Agda compiler and primitives
         run: |
-          echo 'agda==2.7.0.1 --hash=sha256:361ba14d06cac8cdcd5a703acd8dc52104f8e2dddc9d55f58c6cb5915d076a4d' |
-            python -m pip install --only-binary=:all: --no-deps --require-hashes -r /dev/stdin
-          rev=a6fc20c27ae953149b53a8997ba4a1c8b17d628a
-          path=$(python -c 'import pathlib,agda; print(pathlib.Path(agda.__file__).parent / "data")')
-          mkdir -p "$path"
-          curl --proto '=https' --proto-redir '=https' -fsSL "https://codeload.github.com/agda/agda/tar.gz/$rev" -o "$RUNNER_TEMP/agda.tar.gz"
-          echo "036bcca0ebf6cb2ceb17be58240f7634b99b7e9cd81521be56b2f3e9926d33d5  $RUNNER_TEMP/agda.tar.gz" | sha256sum -c -
-          tar xzf "$RUNNER_TEMP/agda.tar.gz" --strip-components=3 -C "$path" "agda-$rev/src/data/lib/prim"
+          curl --proto '=https' --proto-redir '=https' -fsSL https://github.com/agda/agda/releases/download/v2.7.0.1/Agda-v2.7.0.1-linux.tar.xz -o "$RUNNER_TEMP/agda.tar.xz"
+          echo "975b515a14877ab6bce5bfc641e16c4a3ee52ca5d7f846577dee80aa2145db8a  $RUNNER_TEMP/agda.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/agda.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/Agda-v2.7.0.1/bin" >> "$GITHUB_PATH"
+          echo "Agda_datadir=$RUNNER_TEMP/Agda-v2.7.0.1/data" >> "$GITHUB_ENV"
       - name: Ordinary gate, experimental profiles, pantry and negative controls
         run: |
           verification/check.sh agda

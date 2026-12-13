@@ -171,11 +171,10 @@ other process when either the window or the Rust session ends. It never
 restarts the game. The console and the OTP v1 port remain independent.
 
 To replay the native mode test on Linux, start a private X11 display with a
-window manager and a session bus. With Python GI (AT-SPI 2 and GDK 3) and
-xdotool installed, run:
+window manager and a session bus. With the AT-SPI registry, xdotool, and ImageMagick’s X11 capture tool installed, run from the repository root:
 
 ```bash
-/usr/bin/python3 tools/ward_kitchen_modes_test.py target/debug/sop-kitchen-host
+cargo run --locked --manifest-path verification/native-kitchen/Cargo.toml -- target/debug/sop-kitchen-host
 ```
 
 The test drives Search, Take and Unlock by keyboard and chooses the two
@@ -184,19 +183,7 @@ rectangle and visible document accessibility tree within each presentation.
 
 ## Play Sektor 4
 
-With Python 3 installed, start the local web server from the repository root.
-
-```sh
-python3 -m http.server 8000 --bind 127.0.0.1
-```
-
-If you have npm, `npm run serve` starts the same server. It serves the repository
-root, so the game is at [http://127.0.0.1:8000/sektor4/](http://127.0.0.1:8000/sektor4/)
-and the `/tools/` views below are reachable on the same port. Open the game address
-in your browser and click **Schicht beginnen** to start your shift.
-
-The server is bound to `127.0.0.1` on purpose: serving the repository root also
-publishes `.git/` and `node_modules/`. Do not widen the bind unless you mean to.
+From the repository root, run `bun run serve` with Bun 1.3.14. Open [Sektor 4](http://127.0.0.1:8000/sektor4/) and click **Schicht beginnen** to start your shift. The server binds to loopback and serves the game and its listed preview assets.
 
 Press `Space` to pause. Press `X` and click dirt to mark it for excavation,
 or press `V` to switch to the wiring view. Stop the server with `Ctrl+C` in
@@ -246,20 +233,20 @@ a Bevy client, or a seven-day campaign.
 ## Sektor 4 — browser prototype
 
 The browser build lives in [`sektor4/`](sektor4/). [Launch instructions](#play-sektor-4).
-With npm, `npm run serve` serves the repository root, so the game is at
+With Bun, `bun run serve` serves the preview assets, so the game is at
 `http://127.0.0.1:8000/sektor4/` and both views below are on the same port.
 
 These graphics pages are also reachable under the root server at
 `http://127.0.0.1:8000/tools/`. Neither changes the ward rules.
 
-- `tools/iso.html` — a blocky isometric plan of the Sektor 4 grid. `node
+- `tools/iso.html` — a blocky isometric plan of the Sektor 4 grid. `bun
   tools/iso_preview.js` writes a single file that opens from disk.
 - `tools/ward4.html` — the graphical ceiling as it stands: Ward 4 inside, the
   street outside and Sektor 4 on one lattice, with lighting, fog, weather and a
   seat switcher. `1` `2` `3` change space, `S` cycles patient/staff/author,
   drag to pan. It reads no session and no journal.
 - `tools/ward_recording.html` — the real Rust morning as a still, one-seat
-  recording with a text alternative. Under `npm run serve`, open
+  recording with a text alternative. Under `bun run serve`, open
   `http://127.0.0.1:8000/tools/ward_recording.html`; the checked-in recording
   loads automatically. If opening the HTML directly, choose
   `crates/sop-ward/examples/dennis-recording.frames.jsonl`. It is an
@@ -367,7 +354,7 @@ tools/
 
 ### Tuning
 
-The bunker’s tuning is in [`sektor4/config.js`](sektor4/config.js). `npm install` followed by `npm test`
+The bunker’s tuning is in [`sektor4/config.js`](sektor4/config.js). `bun install --frozen-lockfile --ignore-scripts` followed by `bun run test`
 runs its stochastic headless simulation and DOM check. The harness now
 prepares a reachable airlock landing instead of relying on a lucky dig.
 See the [baseline audit](docs/transition-audit.md#evidence-to-preserve-before-porting)

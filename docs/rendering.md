@@ -137,13 +137,13 @@ browser pixel and accessibility audit.
 Two ways to look at it:
 
 - Open `tools/iso.html` from disk — it loads `config.js` and `world.js`
-  from `sektor4/` and regenerates the bunker on `g`. `npm run serve`
+  from `sektor4/` and regenerates the bunker on `g`. `bun run serve`
   serves the bunker directory alone, not the tools.
-- `node tools/iso_preview.js` writes `tools/iso.standalone.html`, a single
+- `bun tools/iso_preview.js` writes `tools/iso.standalone.html`, a single
   file with everything inlined, which opens from disk with no server. It is
   generated, so it is git-ignored and not reviewed as source.
 
-Both are checked by `node tools/iso_test.js` (`npm test`): it boots the page
+Both are checked by `bun tools/iso_test.js` (`bun run test`): it boots the page
 in jsdom with a recording canvas, requires a plausible number of polygons,
 and asserts that a redraw mutates no world state — a renderer, not a client.
 That test cannot tell whether the picture is *right*, only that it drew and

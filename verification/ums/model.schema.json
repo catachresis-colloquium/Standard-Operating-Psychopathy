@@ -1,12 +1,1 @@
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Proposed sop-ward 0.1.0 preview model (inside the UMS request)",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["scenario", "key", "lenChecks"],
-  "properties": {
-    "scenario": {"const": "no-tea"},
-    "key": {"enum": ["tin", "drawer"]},
-    "lenChecks": {"type": "boolean"}
-  }
-}
+{"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"properties":{"key":{"enum":["tin","drawer"]},"lenChecks":{"type":"boolean"},"scenario":{"const":"no-tea"}},"required":["scenario","key","lenChecks"],"title":"Proposed sop-ward 0.1.0 preview model (inside the UMS request)","type":"object"}

@@ -83,7 +83,9 @@ fn frame_contract(frames: &[String]) -> Result<(), &'static str> {
         return Err("expected seven authorised releases");
     }
     if frames.iter().any(|frame| {
-        !frame.starts_with("{\"schema\":\"sop-seat-frame/1\"") || !frame.ends_with('}')
+        !frame.starts_with("{\"response\":")
+            || !frame.contains(",\"schema\":\"sop-seat-frame/1\",\"view\":{")
+            || !frame.ends_with('}')
     }) {
         return Err("not a sop-seat-frame/1 JSON record");
     }

@@ -1,6 +1,7 @@
 /* Local single-seat player. No recording loads, polling or seat selector. */
-(() => {
+function mountKitchen(window) {
   'use strict';
+  const { document, MutationObserver } = window;
   const id = name => document.getElementById(name);
   const token = window.location.hash.slice(1);
   window.history.replaceState(null, '', '/');
@@ -26,7 +27,7 @@
     const prior = document.activeElement;
     // Keep native button focus; ignore further input until this reply returns.
     try {
-      const reply = await fetch(action ? '/' + action : '/state', {
+      const reply = await window.fetch(action ? '/' + action : '/state', {
         method: action ? 'POST' : 'GET',
         headers: { Authorization: 'Bearer ' + token },
         redirect: 'error',
@@ -63,5 +64,11 @@
     }
   }
   for (const control of controls) control.addEventListener('click', () => send(control.id));
-  send(null);
-})();
+  void send(null);
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = mountKitchen;
+} else {
+  mountKitchen(window);
+}

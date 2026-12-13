@@ -72,9 +72,7 @@ for (const space of ['1', '2', '3']) {
 key('1'); key('s'); key('s'); key('s');   // back to patient, space 1
 frames();
 
-// The demo must not smuggle rules in. Look for *code*, not prose: strip
-// comments before searching, so the "no Session" disclaimer does not trip it.
-const code = scripts[0].replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+const code = scripts[0];
 for (const bad of ['Session', 'submit(', 'journal', 'Receipt', 'Request']) {
   if (code.includes(bad)) throw new Error(`page code contains rules machinery: ${bad}`);
 }

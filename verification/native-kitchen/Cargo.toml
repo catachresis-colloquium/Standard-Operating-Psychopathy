@@ -1,0 +1,12 @@
+[package]
+name = "ward-kitchen-modes"
+version = "0.1.0"
+publish = false
+edition = "2024"
+
+[workspace]
+
+[dependencies]
+zbus = "5"
+atspi-common = { version = "0.13", default-features = false }
+sha2 = "0.10"

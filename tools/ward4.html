@@ -52,7 +52,7 @@
      · three seats over one scene: patient (fogged), staff (lit), author
      · day tint from the internal clock, rain, dust, screen shake
 
-   What it is NOT: a ward client. It reads no Session and no journal. The
+   What it is NOT: a ward client. It uses only the generated map. The
    ward interior is hand-authored furniture, not the Rust rules. The private
    panel at bottom right is a mock, to show *where* a real one would sit.
    =========================================================================== */
@@ -235,7 +235,7 @@ function lightAt(s, x, y) {
 }
 
 const shade = (hex, k) => {
-  const n = parseInt(hex.slice(1), 16);
+  const n = Number.parseInt(hex.slice(1), 16);
   const f = (v) => Math.max(0, Math.min(255, Math.round(v * k)));
   return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`;
 };

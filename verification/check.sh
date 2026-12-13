@@ -164,18 +164,7 @@ leak_control() {
     # Plant a private command-count leak: re-send a redacted identical page
     # after every other seat's accepted action. The complete-stream test must
     # fail on its expected release count, not on parsing or process startup.
-    python3 - <<'PY'
-p='crates/sop-ward/src/main.rs'
-s=open(p).read()
-old='''                    if last_frame.as_ref() != Some(&current) {
-                        emit_frame(&current, None);
-                        last_frame = Some(current);
-                    }'''
-new='''                    emit_frame(&current, None);
-                    last_frame = Some(current);'''
-assert s.count(old) == 1
-open(p, 'w').write(s.replace(old, new))
-PY
+    patch --batch --fuzz=0 -p1 < "$here/extra-frame.patch"
     cargo test --locked --offline --test console "$frames" -- --exact >frames-control.log 2>&1 || rc=$?
     if [[ $rc != 101 ]] || ! grep -Fq "test $frames ... FAILED" frames-control.log ||
        ! grep -Fq 'expected seven authorised releases' frames-control.log; then
@@ -250,7 +239,7 @@ case ${1:-} in
             models
         else
             cargo build --manifest-path "$work/trope/src/rust/Cargo.toml" --target-dir "$work/bin" --locked --offline
-            (cd "$work/bin/debug" && python3 "$here/pantry/check_ir.py")
+            cargo run --locked --manifest-path "$here/tools/Cargo.toml" --target-dir "$work/bin" --bin check-ir
         fi
         ;;
     leak-control) leak_control ;;
@@ -260,7 +249,8 @@ case ${1:-} in
         fetch ums catachresis-colloquium/Universal-Modding-Studio 138bd7b1fb8127939709d06b4d0bb1532dd0eff4 \
             3008fde1ebc55f4e447462614c4e80db02639a3de90aa909e3a3826da3b5ff5f
         cargo build --manifest-path "$here/../Cargo.toml" --target-dir "$work/bin" --offline --locked --example author
-        args=("$work/ums" "$work/bin/debug")
+        cargo build --locked --manifest-path "$here/tools/Cargo.toml" --target-dir "$work/bin" --bin ward-preview --bin check-preview
+        args=("$work/ums")
         if [[ $1 == chain ]]; then
             if [[ -n ${UMS_PROFILE:-} || -n ${ENACTION_VALIDATE:-} ]]; then
                 args+=("${UMS_PROFILE:?set both CLI paths}" "${ENACTION_VALIDATE:?set both CLI paths}")
@@ -273,7 +263,7 @@ case ${1:-} in
                 args+=("$work/studio/debug/ums-profile" "$work/engine/debug/enaction-validate")
             fi
         fi
-        python3 "$here/ums/check_preview.py" "${args[@]}"
+        "$work/bin/debug/check-preview" "${args[@]}"
         ;;
     mathesis-patch) proposal ;;
     mirrors)

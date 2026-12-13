@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { createInterface } = require('node:readline');
 const { join } = require('node:path');
-const { runInNewContext } = require('node:vm');
+const { readFileSync } = require('node:fs');
+const mountKitchen = require('../crates/sop-ward/src/kitchen.js');
 
 async function start(args, children) {
   const child = spawn(join(__dirname, '../target/debug/sop-ward'), ['--live-kitchen', ...args],
@@ -48,8 +49,11 @@ async function domProbe(call) {
   const requests = [];
   const window = { location: { hash: call.token }, history: { replaceState() {} } };
   let pending;
-  runInNewContext(await (await call('/kitchen.js')).text(), {
-    document, window,
+  const served = await call('/kitchen.js');
+  assert.equal(served.status, 200);
+  assert.equal(await served.text(), readFileSync(join(__dirname, '../crates/sop-ward/src/kitchen.js'), 'utf8'));
+  mountKitchen({
+    ...window, document,
     MutationObserver: class {
       constructor(callback) { this.callback = callback; }
       observe(node, options) {

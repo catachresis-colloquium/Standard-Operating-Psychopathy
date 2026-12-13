@@ -81,7 +81,7 @@ The Agda gate plants four faults in fresh copies and requires the intended type 
 
 [The IR fixture](pantry/key-note.ir.json) declares a 0.2 `prevent` projection. Quality = named place; bearer, context and record of the original observation are dropped; the bond is **withheld**, not falsely rebound to the speaker. The utterance’s speaker is separate. This lowering and the use floors are stipulated, not inferred from Rust or proven equivalent to the JSON decoder.
 
-| [Checker run](pantry/check_ir.py) | Exit | Required output |
+| [Checker run](tools/src/bin/check-ir.rs) | Exit | Required output |
 | --- | ---: | --- |
 | Search from a hint | 0 | `p-sufficient` |
 | Search from the archive | 0 | `p-sufficient` (and **not** private) |
@@ -97,10 +97,10 @@ The Agda gate plants four faults in fresh copies and requires the intended type 
 
 ## Authoring preview
 
-**For the designer only.** The [request](ums/no-tea.preview.json) uses the studio’s `ums-enaction-preview/1` envelope and a separate [closed game schema](ums/model.schema.json). Seed is fixed at 0. No script, path, authority or evidence ID is editable. [runner.py](ums/runner.py) reads a request from stdin (SDK shape) or `--request` (CLI shape), invokes the [Rust author example](../crates/sop-ward/examples/author.rs) and writes one new file, not a stream of JSON objects.
+**For the designer only.** The [request](ums/no-tea.preview.json) uses the studio’s `ums-enaction-preview/1` envelope and a separate [closed game schema](ums/model.schema.json). Seed is fixed at 0. No script, path, authority or evidence ID is editable. [the Rust preview runner](tools/src/bin/ward-preview.rs) reads a request from stdin (SDK shape) or `--request` (CLI shape), invokes the [Rust author example](../crates/sop-ward/examples/author.rs) and writes one new file, not a stream of JSON objects.
 
 ```sh
-# From a Python 3.11 environment with jsonschema 4.25.1:
+# With Rust 1.95.0 and the locked verification dependencies:
 verification/check.sh preview                 # local producer, no external tools
 verification/check.sh chain                   # build pinned CLIs with --locked (CI: Rust 1.95)
 # Or supply BOTH absolute paths, e.g. to a pair built by the respective projects:
@@ -111,16 +111,20 @@ To read the explanation yourself, set `UMS_PROFILE` and `ENACTION_VALIDATE` to t
 
 ```sh
 cargo build --offline --locked --example author
-"$UMS_PROFILE" preview --runner "$(command -v python3)" \
+cargo build --locked --manifest-path verification/tools/Cargo.toml --target-dir target --bin ward-preview
+"$UMS_PROFILE" preview --runner "$PWD/target/debug/ward-preview" \
   --validator "$ENACTION_VALIDATE" --policies "$PWD/verification/ums/policies.json" \
-  --runner-arg="$PWD/verification/ums/runner.py" --runner-arg=--author \
-  --runner-arg="$PWD/target/debug/examples/author" --runner-arg=--request \
+  --runner-arg=--request \
   --runner-arg="$PWD/verification/ums/no-tea.preview.json" \
   --runner-output-flag=--emit-epistemic --explain
 ```
 
-[check_preview.py](ums/check_preview.py) tries tin/drawer × copied/checked. The producer rejects malformed models even when the general envelope allows them. A real [UMS adapter](https://github.com/catachresis-colloquium/Universal-Modding-Studio/blob/138bd7b1fb8127939709d06b4d0bb1532dd0eff4/crates/ums-profile-sdk/src/preview.rs) runs the producer twice, compares file bytes and invokes [Enaction’s validator](https://github.com/catachresis-colloquium/Enaction-Engine/blob/cf1a7f1fa114bd624aad9d0660e822fbe6bd87c7/crates/enaction-contracts/src/bin/enaction-validate.rs) with [policies/1](ums/policies.json). Require response/2 schema, canonical output bytes and the right explanation. Controls: edited source with stale digest, old supersession cause with **recomputed** digest, undeclared private field. Each must return validator exit 1 at the intended rule and path.
+[check-preview.rs](tools/src/bin/check-preview.rs) tries tin/drawer × copied/checked. The producer rejects malformed models even when the general envelope allows them. A real [UMS adapter](https://github.com/catachresis-colloquium/Universal-Modding-Studio/blob/138bd7b1fb8127939709d06b4d0bb1532dd0eff4/crates/ums-profile-sdk/src/preview.rs) runs the producer twice, compares file bytes and invokes [Enaction’s validator](https://github.com/catachresis-colloquium/Enaction-Engine/blob/cf1a7f1fa114bd624aad9d0660e822fbe6bd87c7/crates/enaction-contracts/src/bin/enaction-validate.rs) with [policies/1](ums/policies.json). Require response/2 schema, canonical output bytes and the right explanation. Controls: edited source with stale digest, old supersession cause with **recomputed** digest, undeclared private field. Each must return validator exit 1 at the intended rule and path.
 
 **Interpretation:** this is a fixed experiment, not a registered UMS profile. Tick 0 is the opening; later ticks count accepted inputs. The runner records selected observations, not every command. It maps Margaret’s recollection to a suspicion. The first search replaces belief 1 because of event 2. In the drawer opening one belief diverges from world truth; in the tin opening none does. Dennis has certainty about the note and the answer, not the location now. The producer owns the truth table for these time-qualified atoms and the confidence choices. The validator cannot certify those choices. There is no nested belief model, mind trace or independence claim. UMS correctly reports **leak-verdict: unverified**.
 
 **Build distinction:** local end-to-end tests used actual CLI sources at the linked revisions, compiled in a scratch Cargo workspace with offline path dependencies and reduced features. The default `chain` route instead builds from the original archives and lockfiles; the normal registry-backed build also passed on GitHub Actions. Neither tool is linked into the game. See [review notes](../docs/reuse.md) and [upstream tasks](../docs/hand-offs.md).
+
+## Structured data
+
+Run `bash verification/check-formats.sh` with the kyq and ijson-jcs revisions pinned in the Tests workflow. GitHub workflow and Dependabot files use the KYAML subset with their required filenames. Tracked JSON uses JCS with one final LF. Each seat-recording line is one canonical object, in the original release order. The recording viewer also accepts existing v1 recordings with the previous object key order.

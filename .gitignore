@@ -18,3 +18,6 @@ package-lock.json
 /verification/parish/target/
 /verification/parish/Cargo.lock
 parish-local-scout.ink
+
+/verification/tools/target/
+/verification/native-kitchen/target/
